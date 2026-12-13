@@ -1,0 +1,274 @@
+# Interview Scope configuration. Every threshold lives here.
+# Values are the plan's starting guesses; tune them against debug output, not by feel.
+# Unknown keys are rejected, so a typo fails loudly. Secrets go in .env, never here.
+
+profile: fast                 # fast | full
+
+paths:
+  cache: cache
+  debug: debug
+  out: out
+  models: models
+  annotations: data/annotations/human_verified.jsonl
+
+media:
+  ffmpeg: null                # explicit path to ffmpeg; else PATH; else the imageio-ffmpeg bundle
+  ffprobe: null               # explicit path; else PATH; else PyAV is used for probing
+  working_crf: 12             # only when the source must be re-encoded
+  working_gop: 15             # short GOP so the browser can scrub
+  audio_sample_rate: 16000
+
+ingest:
+  isolate_below_snr_db: 20    # full profile: separate the voice (HDemucs) only below this SNR
+  isolate_segment_s: 10.0     # HDemucs window (10% overlap, linear cross-fades)
+
+transcript:
+  model: large-v3-turbo
+  language: null              # null = auto-detect
+  backend: whisperx           # whisperx | faster_whisper (fallback is automatic if whisperx fails)
+  compute_type: float16       # float16 on GPU; int8 is used automatically on CPU
+  batch_size: 8
+  initial_prompt: null        # e.g. "Umm, let me think, like, hmm." keeps more fillers, at some hallucination risk
+  hedges: ["maybe", "sort of", "kind of", "i mean", "you know", "i think", "perhaps", "probably"]
+  fillers: ["um", "uh", "er", "erm", "hmm"]
+
+diarization:
+  model: pyannote/speaker-diarization-community-1
+  snap_turns_to_words: true
+  snap_tolerance_s: 0.5       # a word this close to a turn edge, assigned to that speaker, extends the turn
+  merge_gap_s: 0.3            # same-speaker turns closer than this are merged
+  drop_overlap: true          # no pitch frames where two speakers overlap
+  fallback_gap_s: 1.5         # without diarization: one speaker, turns split at word gaps longer than this
+
+audio:
+  hop_s: 0.01
+  rms_window_s: 0.05
+  quiet_dbfs: -40.0           # reel: "below -40 dBFS"
+  quiet_min_s: 0.25           # reel: "for at least 0.25 s"
+  pitch_tracker: parselmouth  # parselmouth (Praat, GPL-3.0) | pyin (librosa, ISC: for a sold build) | swiftf0 (non-commercial weights)
+  pitch_floor_hz: null        # null = two-pass auto range
+  pitch_ceiling_hz: null
+  first_pass_range_hz: [60, 600]
+  auto_floor_quantile: 0.35
+  auto_floor_factor: 0.72     # floor = 0.72 x q35 of the first pass
+  auto_ceiling_quantile: 0.65
+  auto_ceiling_factor: 2.0    # ceiling = 2.0 x q65 (1.5 would clip the reel's 221 Hz on a 119 Hz median)
+  octave_jump_ratio: 1.8      # drop frames this far from the local median (isolated octave errors)
+  octave_window_s: 0.15
+  octave_step_ratio: 1.5      # consecutive-frame pitch step that splits a voiced run (onset doubling)
+  octave_check_above: 1.4     # frames above 1.4x the guest's median get the half-frequency check
+  octave_half_strength: 0.8   # drop if a candidate at f/2 is at least this strong relative to the pick
+  octave_island_max_s: 0.06   # voiced islands shorter than this ...
+  octave_island_context_s: 0.3 # ... an octave step from the voicing around them are dropped
+  peak_min_frames: 3          # a word's peak pitch must hold this many 10 ms frames
+  min_voiced_frames: 20       # fewer voiced guest frames than this = no baseline
+  speaking_rate_window_s: 2.0
+
+shots:
+  detector: adaptive          # adaptive | content (PySceneDetect); histogram fallback is automatic
+  adaptive_threshold: 3.0
+  content_threshold: 27.0
+  min_shot_s: 0.5
+
+face:
+  max_faces: 3
+  one_euro: { min_cutoff: 1.0, beta: 0.05, d_cutoff: 1.0 }
+  min_landmark_conf: 0.5      # hide overlays below this
+  baseline: median            # brow/smile normalised against the guest's own median
+  track_iou: 0.3              # same face in consecutive frames
+  max_gap_frames: 5           # a track survives this many missed frames
+  min_shot_coverage: 0.3      # a face must be in this share of a shot to be a guest candidate
+  min_guest_speech_s: 1.0     # mouth-motion matching needs this much guest speech in the shot
+  speak_corr_min: 0.2         # mouth activity vs guest speech correlation for a confident guest pick
+  mouth_activity_window_s: 0.3  # rolling std window of the inner-lip gap (eye-distances) = mouth activity
+  attribution:                # audio-visual word -> face, used when there is no diarization
+    still_pct: 30             # activity below this percentile (all faces) = a still mouth -> OFFSCREEN
+    switch_cost: 1.5          # Viterbi cost (log-activity units) of changing speaker between words
+    free_switch_gap_s: 1.0    # the cost falls to 0 across a pause this long
+    full_weight_s: 0.25       # a word shorter than this is proportionally weaker evidence
+    max_word_window_s: 0.6    # only a word's first 0.6 s counts (the aligner can stretch a word over a pause)
+  appearance_min: 0.6         # colour-histogram similarity to the guest for shots without speech
+  wide_area_ratio: 0.5        # another face at least this large vs the guest makes the shot "wide"
+  profile_yaw_deg: [22, 30]   # landmark confidence falls 1 -> 0 across this yaw (0.5 at 26°; lens tilt was within 1.5° up to ~25°, 2-13° off beyond)
+  identity:                   # full profile: SFace embedding per face track (s04_identity)
+    min_cosine: 0.363         # same identity at or above this cosine (OpenCV Zoo's SFace threshold)
+    sample_every: 3           # embed every 3rd detection of a track ...
+    max_per_track: 80         # ... at most this many, evenly spread
+    min_face_px: 36           # narrower faces get no embedding (grouped by colour histogram)
+  asd:                        # full profile: Light-ASD active speaker (s05_asd), the reference demo's recipe
+    crop_scale: 0.4
+    box_smooth_frames: 13
+    durations_s: [1, 1, 1, 2, 2, 2, 3, 3, 4, 5, 6]
+    min_track_s: 0.4          # shorter tracks are not scored
+    smooth_s: 0.2             # moving mean of the logits before the speaking probability
+    max_batch_frames: 300     # face frames per forward pass (~1.5 GB peak); bounds VRAM
+
+motion:
+  mouth_box_iod: [1.2, 0.8]   # mouth box width, height in eye-distances
+  farneback: { pyr_scale: 0.5, levels: 3, winsize: 15, iterations: 3, poly_n: 5, poly_sigma: 1.2 }
+  stab_flow: farneback        # full profile, head-stabilised flow: farneback | dis (OpenCV) | raft (see MODELS.md)
+  stab_prealign_px: 1.0       # head motion above this (px/frame) is aligned first, then the flow is redone
+
+creases:                      # full profile (s09): ridge-filter forehead creases and the glasses rim line
+  scan_brow_sd: 1.5           # frames with brow_raise at or above this are scanned
+  width_iod: 1.6              # forehead strip width
+  brow_margin_iod: 0.2        # start this far above the brow line (0.12 caught the brows' upper edge on the VOA guest)
+  ridge_sigma_iod: 0.03       # ridge filter scale
+  max_angle_deg: 30           # a crease runs within this of the eye line
+  min_strength: 6.0           # scale-normalised curvature, grey levels (VOA: neutral 99th pct 9-17, raised 33-104)
+  min_length_iod: 0.4
+  max_curves: 4
+  glasses:
+    sigma_iod: 0.015          # thin-line scale for rims
+    max_angle_deg: 25
+    bridge_half_width_iod: 0.12
+    bridge_v_iod: [0.0, 0.45] # bridge searched this high above the eye centres
+    bridge_min: 6.0           # thin-line response across the nose bridge that means a frame is there
+    rim_band_iod: 0.12        # rim points within this of the bridge height
+    lens_from_iod: [0.25, 1.15]  # lens columns, distance from the face centre
+    point_min: 4.0
+    min_points_share: 0.4     # of lens columns with a rim point
+    rim_resid_iod: 0.03       # refit without points further than this off the first line
+    min_share: 0.3            # glasses found in fewer guest frames than this = no glasses (all NaN)
+
+body:
+  max_hands: 2
+  max_width: 960              # hands run on a downscaled frame (landmarks are normalised)
+  search_face_widths: 3.0     # hands further than this from the guest face are ignored
+  finger_extended_ratio: 1.15 # tip-to-wrist / pip-to-wrist distance for an extended finger
+  min_fingers: 4              # extended fingers (of 5) for an open hand
+  pose_max_poses: 2           # full profile: MediaPipe Pose (full); the pose nearest the guest face is used
+  pose_smooth_s: 0.2          # moving mean before shoulder and wrist velocities
+
+display:                      # smoothing applied in Python; the player never smooths
+  smooth_window_s: 0.25
+  needle_lag_s: 0.12
+
+debug:
+  video_width: 1280           # debug MP4s are downscaled to this width
+  video_crf: 23
+
+candidates:
+  detector: heuristic         # heuristic | learned (Phase 9: re-ranks with models/picker when it beat the rules)
+  max_items: 25
+  min_gap_s: 4.0              # between evidence items of the same kind (close-ups enforce their own gap)
+  brow_raise_sd: 2.0          # brow_raise is already a robust z-score vs the guest's own median
+  brow_min_hold_s: 0.2
+  head_roll_deg: 15.0         # lens tilt this far from the guest's median tilt
+  repeat_ngram_min: 2
+  repeat_ngram_max: 4
+  repeat_min_count: 3
+  repeat_window_s: 4.0
+  pitch_rise_pct: 25.0        # word peak pitch above the guest's baseline
+  pitch_min_word_s: 0.12      # shorter words have too few voiced frames for a peak
+  smile_score: 0.6
+  smile_min_hold_s: 0.2
+  pause_min_s: 0.8            # quiet interval inside a guest turn
+  palms_open_score: 0.6
+  palms_min_hold_s: 0.2
+  tilt_min_hold_s: 0.2
+  qualifiers: ["but", "whether", "although", "though", "unless", "if"]   # with transcript.hedges
+  topic_window_s: 10.0        # topic shift: content words of the 10 s before vs after a sentence start
+  topic_max_overlap: 0.05     # Jaccard overlap at or below this = a new subject
+  topic_min_words: 8          # each side needs this many content words
+  stopwords_extra: []         # added to the built-in English stopword list
+
+closeups:
+  count: 5
+  crop_padding: 0.4
+  zoom_min: 3.0
+  zoom_max: 6.5
+  hold_s: 5.0
+  min_gap_s: 4.0
+  resume_ramp_s: 0.4
+  overlay_draw_s: 0.4
+  crease_offsets_eye_widths: [0.35, 0.55]   # fallback crease curves above the brow
+  lead_in_s: 0.25             # source seconds of slow motion before the freeze
+  slow_rate:                  # per cue kind (reel: brow 1/8x, repetition 1/2x, smile + hands 1/4x)
+    brow_raise: 0.125
+    pitch_peak: 0.125
+    repetition: 0.5
+    head_tilt: 0.5
+    smile: 0.25
+    open_hands: 0.25
+    pause: 0.5
+    hedge: 0.5
+    topic_shift: 0.5
+  pair_window_s: 1.0          # brow + pitch peak, smile + open palms within this become one close-up
+  chart_window_s: [1.5, 1.0]  # mini chart: seconds before and after the freeze
+  quote_max_words: 8
+
+slowmo:                       # full profile only: interpolated lead-in, display only
+  enabled: true               # false = slow real frames, as in the fast profile
+  out_fps: null               # interpolated frames per output second; null = export.fps (null = source fps)
+  detail_scale: 2             # Real-ESRGAN x4 around the crop, downsampled to this; 1 = no detail layer
+  detail_pad: 1.25            # detail box: a square of this x the crop's longer side, centred on the crop
+  detail_fade_frames: 8       # the detail layer blends back to the plain frame over the last frames before freeze
+  detail_feather: 0.15        # ... and near its edges (fraction of the box), so the box never shows as a seam
+  jpeg_quality: 90
+  esrgan_tile: 256            # tile size: keeps Real-ESRGAN's VRAM small
+  gpu_id: 0                   # Vulkan device index (0 = the RTX 5080 here; the AMD iGPU is 1)
+
+picker:                       # Phase 9 learned moment picker, trained by `scope train`
+  model_dir: models/picker
+  min_clips: 30               # reviewed clips needed before training (the plan's bar)
+  heldout_frac: 0.2           # clips held out to compare with the rules
+  min_eval_pairs: 20          # approved-vs-rejected candidate pairs needed to call a winner
+  rate_hz: 10.0
+  hidden: 192                 # ~1.8 M parameters with 8 levels
+  levels: 8                   # dilations 1..128: ~51 s receptive field at 10 Hz
+  kernel: 3
+  dropout: 0.1
+  epochs: 60
+  lr: 0.001
+  sigma_s: 0.5                # width of the target bump around an approved freeze time
+  background_weight: 0.1      # unreviewed time is only a weak negative (the reviewer saw only the picks)
+  negative_weight: 3.0        # rejected close-ups are hard negatives
+  span_pad_s: 0.5             # a candidate's learned score: peak probability over its span +- this
+  seed: 0
+
+events:
+  min_cards: 8                # reel: 8-10 cards over a long answer ...
+  max_cards: 10
+  seconds_per_card: 5.0       # ... a shorter answer needs fewer: at least floor(answer s / 5), never above min_cards (46.96 s -> 8)
+
+editorial:
+  provider: template          # ollama | vllm | anthropic | openai_compatible | template
+  max_retries: 1              # retries with the validator's error list, then template fallback
+  cache: true                 # responses cached by SHA-256 of the request
+  timeout_s: 600
+  ollama:            { model: "qwen3:8b", url: "http://localhost:11434", temperature: 0.2, num_ctx: 16384, think: true }   # OLLAMA_HOST overrides url
+  vllm:              { model: null, url: "http://localhost:8000/v1", temperature: 0.2 }
+  openai_compatible: { model: null, url: null, temperature: 0.2 }   # url/key also from OPENAI_BASE_URL / OPENAI_API_KEY
+  anthropic:         { model: "claude-opus-5-5", effort: high, max_tokens: 16000, fallbacks: default }
+  rules:                      # checks on generated text (banned words are in code: scope/rules.py)
+    title_words: [2, 5]
+    body_max_words: 32
+    stance_answer_max_words: 5
+    pull_quote_max_words: 8
+    anchor_max_words: 8       # an event card's anchor quote (where the card appears)
+    quote_near_s: 12.0        # a close-up quote must be spoken within this of its evidence
+    meaning_words: ["may", "can", "might", "could"]
+
+gpu:
+  default_max_gb: 12.0        # also a hard allocator cap per GPU stage (never spill into shared system memory)
+  stage_max_gb: { s05_asd: 4.0, s02_isolate: 6.0, s08_raft: 4.0 }
+
+export:
+  fps: null                   # null = source frame rate
+  safe_margin_px: 64
+  crossfade_s: 0.3
+  final_screen_s: 6.0
+  slowmo_audio: mute          # mute | stretch
+  encoder: auto               # auto | h264_nvenc | libx264
+  quality: 19                 # NVENC -cq / x264 -crf (lower = better)
+  concurrency: null           # Remotion render tabs; null = half the CPU cores
+  jpeg_quality: 92            # intermediate frames from Remotion
+  keep_frames: false          # keep cache/<clip>/render/<layout>/ after encoding
+  audio_sample_rate: 48000
+  audio_bitrate: 192k
+  audio_fade_s: 0.01          # fade at every cut so a live section never clicks in or out
+  whoosh_dbfs: -26            # peak of the soft whoosh under slow motion (slowmo_audio: mute)
+  whoosh_s: 0.9               # longest whoosh; shorter slow-motion sections get a shorter one
+  sync_tolerance_frames: 1    # A/V sync check: video frame offset allowed
+  sync_tolerance_ms: 2        # A/V sync check: audio lag allowed

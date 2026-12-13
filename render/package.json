@@ -1,0 +1,24 @@
+{
+  "name": "interview-scope-render",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "description": "Remotion exporter: renders web/src/player frame by frame. Driven by `uv run scope render`.",
+  "scripts": {
+    "render": "node scripts/render.mjs"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.549",
+    "@remotion/renderer": "4.0.549",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.549"
+  },
+  "allowScripts": {
+    "esbuild@0.28.1": true
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.3"
+  }
+}

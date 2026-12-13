@@ -1,0 +1,7 @@
+# Generated fixtures and types are compared byte-for-byte in tests: keep LF everywhere.
+* text=auto eol=lf
+*.f32 binary
+*.mp4 binary
+*.wav binary
+*.png binary
+*.onnx binary

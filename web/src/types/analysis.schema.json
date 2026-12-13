@@ -1,0 +1,962 @@
+{
+  "$defs": {
+    "Audio": {
+      "additionalProperties": false,
+      "properties": {
+        "hopS": {
+          "const": 0.01,
+          "default": 0.01,
+          "type": "number"
+        },
+        "quietRule": {
+          "$ref": "#/$defs/QuietRule"
+        },
+        "f0Hz": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type": "array"
+        },
+        "levelDbfs": {
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "syllableRate": {
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "quietRule",
+        "f0Hz",
+        "levelDbfs",
+        "syllableRate",
+        "hopS"
+      ],
+      "title": "Audio",
+      "type": "object"
+    },
+    "Chart": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "audioLevel",
+            "lensTilt",
+            "mouthMotion",
+            "auIntensity"
+          ],
+          "type": "string"
+        },
+        "windowS": {
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array",
+          "items": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "additionalItems": false
+        }
+      },
+      "required": [
+        "kind",
+        "windowS"
+      ],
+      "title": "Chart",
+      "type": "object"
+    },
+    "CloseUp": {
+      "additionalProperties": false,
+      "properties": {
+        "index": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "atS": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "freezeS": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "slowRate": {
+          "enum": [
+            0.125,
+            0.25,
+            0.5
+          ],
+          "type": "number"
+        },
+        "slowClip": {
+          "$ref": "#/$defs/SlowClip"
+        },
+        "freezeImage": {
+          "type": "string"
+        },
+        "region": {
+          "enum": [
+            "forehead",
+            "eyes",
+            "mouth",
+            "face",
+            "upper_body"
+          ],
+          "type": "string"
+        },
+        "cropBox": {
+          "maxItems": 4,
+          "minItems": 4,
+          "type": "array",
+          "items": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "additionalItems": false
+        },
+        "overlay": {
+          "$ref": "#/$defs/Overlay"
+        },
+        "caption": {
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "quote": {
+          "type": "string"
+        },
+        "observation": {
+          "type": "string"
+        },
+        "possibleMeaning": {
+          "type": "string"
+        },
+        "metric": {
+          "$ref": "#/$defs/Metric"
+        },
+        "chart": {
+          "$ref": "#/$defs/Chart"
+        },
+        "widerView": {
+          "$ref": "#/$defs/WiderView"
+        },
+        "holdS": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "evidenceIds": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "index",
+        "atS",
+        "freezeS",
+        "slowRate",
+        "region",
+        "cropBox",
+        "overlay",
+        "caption",
+        "title",
+        "quote",
+        "observation",
+        "possibleMeaning",
+        "metric",
+        "chart",
+        "holdS",
+        "evidenceIds"
+      ],
+      "title": "CloseUp",
+      "type": "object"
+    },
+    "EventCard": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "enum": [
+            "OPENING_WORDS",
+            "TOPIC",
+            "FACIAL_MOVEMENT",
+            "REPETITION",
+            "WORD_CHOICE",
+            "QUALIFICATION",
+            "PAUSE",
+            "CLOSING_POSITION"
+          ],
+          "type": "string"
+        },
+        "atS": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "title": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "body": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "evidenceIds": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "category",
+        "atS",
+        "title",
+        "body",
+        "evidenceIds"
+      ],
+      "title": "EventCard",
+      "type": "object"
+    },
+    "EvidenceItem": {
+      "additionalProperties": false,
+      "properties": {
+        "startS": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "endS": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "id": {
+          "pattern": "^ev_\\d{2,}$",
+          "type": "string"
+        },
+        "cueKind": {
+          "enum": [
+            "brow_raise",
+            "head_tilt",
+            "smile",
+            "pitch_peak",
+            "repetition",
+            "pause",
+            "hedge",
+            "open_hands",
+            "topic_shift"
+          ],
+          "type": "string"
+        },
+        "region": {
+          "enum": [
+            "forehead",
+            "eyes",
+            "mouth",
+            "face",
+            "upper_body"
+          ],
+          "type": "string"
+        },
+        "atS": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "score": {
+          "type": "number"
+        },
+        "metrics": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "startS",
+        "endS",
+        "id",
+        "cueKind",
+        "region",
+        "atS",
+        "score",
+        "metrics"
+      ],
+      "title": "EvidenceItem",
+      "type": "object"
+    },
+    "FinalResult": {
+      "additionalProperties": false,
+      "properties": {
+        "lieVerdict": {
+          "const": "Inconclusive",
+          "default": "Inconclusive",
+          "type": "string"
+        },
+        "stanceQuestion": {
+          "type": "string"
+        },
+        "stanceAnswer": {
+          "type": "string"
+        },
+        "stanceSummary": {
+          "type": "string"
+        },
+        "pullQuote": {
+          "$ref": "#/$defs/PullQuote"
+        }
+      },
+      "required": [
+        "stanceQuestion",
+        "stanceAnswer",
+        "stanceSummary",
+        "pullQuote",
+        "lieVerdict"
+      ],
+      "title": "FinalResult",
+      "type": "object"
+    },
+    "Guest": {
+      "additionalProperties": false,
+      "properties": {
+        "speakerId": {
+          "type": "string"
+        },
+        "faceTrackId": {
+          "type": "integer"
+        },
+        "pitchBaselineHz": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "pronoun": {
+          "default": "they",
+          "enum": [
+            "he",
+            "she",
+            "they"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "speakerId",
+        "faceTrackId",
+        "pitchBaselineHz",
+        "pronoun"
+      ],
+      "title": "Guest",
+      "type": "object"
+    },
+    "Label": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "at": {
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array",
+          "items": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "additionalItems": false
+        }
+      },
+      "required": [
+        "text",
+        "at"
+      ],
+      "title": "Label",
+      "type": "object"
+    },
+    "Metric": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "value",
+        "label"
+      ],
+      "title": "Metric",
+      "type": "object"
+    },
+    "Overlay": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "creases",
+            "lensLine",
+            "lipContour",
+            "headAxes",
+            "handsSplit",
+            "none"
+          ],
+          "type": "string"
+        },
+        "polylines": {
+          "items": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array",
+              "items": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "additionalItems": false
+            },
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "vectors": {
+          "items": {
+            "$ref": "#/$defs/Vector"
+          },
+          "type": "array"
+        },
+        "labels": {
+          "items": {
+            "$ref": "#/$defs/Label"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "polylines",
+        "labels"
+      ],
+      "title": "Overlay",
+      "type": "object"
+    },
+    "PullQuote": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "atS": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "image": {
+          "type": "string"
+        },
+        "faceBox": {
+          "maxItems": 4,
+          "minItems": 4,
+          "type": "array",
+          "items": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "additionalItems": false
+        }
+      },
+      "required": [
+        "text",
+        "atS"
+      ],
+      "title": "PullQuote",
+      "type": "object"
+    },
+    "QuietRule": {
+      "additionalProperties": false,
+      "description": "The quiet-interval rule from config.yaml, shown under the timeline (\"below \u221240 dBFS for at least 0.25 s\").",
+      "properties": {
+        "belowDbfs": {
+          "type": "number"
+        },
+        "minS": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "belowDbfs",
+        "minS"
+      ],
+      "title": "QuietRule",
+      "type": "object"
+    },
+    "Shot": {
+      "additionalProperties": false,
+      "properties": {
+        "startS": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "endS": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "kind": {
+          "enum": [
+            "guest",
+            "wide",
+            "cutaway"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "startS",
+        "endS",
+        "kind"
+      ],
+      "title": "Shot",
+      "type": "object"
+    },
+    "SlowClip": {
+      "additionalProperties": false,
+      "description": "Interpolated lead-in frames for a close-up's SLOWING section (full profile, display only).\nFrame i shows source time t0S + i * stepS; the last frame is at or just before freezeS. `detail` frames are a\nsharper (Real-ESRGAN) layer covering `detailBox` in source pixels, drawn over the full frame.",
+      "properties": {
+        "t0S": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "stepS": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "frames": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "type": "array"
+        },
+        "detail": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "detailBox": {
+          "maxItems": 4,
+          "minItems": 4,
+          "type": "array",
+          "items": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "additionalItems": false
+        }
+      },
+      "required": [
+        "t0S",
+        "stepS",
+        "frames"
+      ],
+      "title": "SlowClip",
+      "type": "object"
+    },
+    "Source": {
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "durationS": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "fps": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "credit": {
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "file",
+        "durationS",
+        "fps",
+        "width",
+        "height"
+      ],
+      "title": "Source",
+      "type": "object"
+    },
+    "Span": {
+      "additionalProperties": false,
+      "properties": {
+        "startS": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "endS": {
+          "minimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "startS",
+        "endS"
+      ],
+      "title": "Span",
+      "type": "object"
+    },
+    "Timing": {
+      "additionalProperties": false,
+      "description": "Edit-list timings from config.yaml (closeups.*, export.*), so the player computes the same output timeline\nin the web and in Remotion.",
+      "properties": {
+        "resumeRampS": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "overlayDrawS": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "crossfadeS": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "finalScreenS": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "resumeRampS",
+        "overlayDrawS",
+        "crossfadeS",
+        "finalScreenS"
+      ],
+      "title": "Timing",
+      "type": "object"
+    },
+    "TracksMeta": {
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "const": "tracks.f32",
+          "default": "tracks.f32",
+          "type": "string"
+        },
+        "numChannels": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "numFrames": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "channelNames": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "numChannels",
+        "numFrames",
+        "channelNames",
+        "file"
+      ],
+      "title": "TracksMeta",
+      "type": "object"
+    },
+    "Turn": {
+      "additionalProperties": false,
+      "properties": {
+        "startS": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "endS": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "speakerId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "startS",
+        "endS",
+        "speakerId"
+      ],
+      "title": "Turn",
+      "type": "object"
+    },
+    "Vector": {
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array",
+          "items": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "additionalItems": false
+        },
+        "to": {
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array",
+          "items": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "additionalItems": false
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "from",
+        "to"
+      ],
+      "title": "Vector",
+      "type": "object"
+    },
+    "WiderView": {
+      "additionalProperties": false,
+      "properties": {
+        "atS": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "atS",
+        "label"
+      ],
+      "title": "WiderView",
+      "type": "object"
+    },
+    "Word": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "startS": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "endS": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "speakerId": {
+          "type": "string"
+        },
+        "peakF0Hz": {
+          "type": "number"
+        },
+        "syllables": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "isHedge": {
+          "type": "boolean"
+        },
+        "isDisfluency": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "text",
+        "startS",
+        "endS",
+        "speakerId",
+        "syllables"
+      ],
+      "title": "Word",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 2,
+      "default": 2,
+      "type": "integer"
+    },
+    "source": {
+      "$ref": "#/$defs/Source"
+    },
+    "question": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "guest": {
+      "$ref": "#/$defs/Guest"
+    },
+    "tracksMeta": {
+      "$ref": "#/$defs/TracksMeta"
+    },
+    "words": {
+      "items": {
+        "$ref": "#/$defs/Word"
+      },
+      "type": "array"
+    },
+    "turns": {
+      "items": {
+        "$ref": "#/$defs/Turn"
+      },
+      "type": "array"
+    },
+    "quietIntervals": {
+      "items": {
+        "$ref": "#/$defs/Span"
+      },
+      "type": "array"
+    },
+    "shots": {
+      "items": {
+        "$ref": "#/$defs/Shot"
+      },
+      "type": "array"
+    },
+    "audio": {
+      "$ref": "#/$defs/Audio"
+    },
+    "evidence": {
+      "items": {
+        "$ref": "#/$defs/EvidenceItem"
+      },
+      "type": "array"
+    },
+    "events": {
+      "items": {
+        "$ref": "#/$defs/EventCard"
+      },
+      "type": "array"
+    },
+    "closeUps": {
+      "items": {
+        "$ref": "#/$defs/CloseUp"
+      },
+      "type": "array"
+    },
+    "final": {
+      "$ref": "#/$defs/FinalResult"
+    },
+    "timing": {
+      "$ref": "#/$defs/Timing"
+    }
+  },
+  "required": [
+    "source",
+    "question",
+    "guest",
+    "tracksMeta",
+    "words",
+    "turns",
+    "quietIntervals",
+    "shots",
+    "audio",
+    "evidence",
+    "events",
+    "closeUps",
+    "final",
+    "timing",
+    "version"
+  ],
+  "title": "Analysis",
+  "type": "object"
+}

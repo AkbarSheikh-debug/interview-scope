@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+envs/*/.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Node
+node_modules/
+web/dist/
+render/out/
+
+# Secrets
+.env
+
+# Large / per-clip outputs
+models/
+cache/
+debug/
+out/
+render/public/
+
+# Generated synthetic media (regenerate with `uv run scope fixtures`)
+fixtures/synthetic/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# TypeScript build cache
+*.tsbuildinfo
+
+# Real test clips (downloaded by `uv run scope fixtures --real`; sources in fixtures/REAL_CLIPS.md)
+fixtures/real/

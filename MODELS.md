@@ -1,0 +1,43 @@
+# Models, libraries and datasets
+
+Every model, weight file and dataset must be listed here with its licence **before** it is added to the code.
+"Commercial OK" means: usable for a monetised channel or a paid app. Status `to verify` means the licence must be read at the source before the phase that adds it starts.
+
+| Name | Used in | Phase | Licence | Commercial OK | Status |
+| --- | --- | --- | --- | --- | --- |
+| ffmpeg (Gyan build, or imageio-ffmpeg bundle) | s01, export | 0 | LGPL/GPL (build dependent) | Yes as an external tool | in use |
+| PyAV | probing, fixtures | 0 | BSD-3-Clause (bundles LGPL ffmpeg) | Yes | in use |
+| PyTorch 2.8.0+cu128, torchaudio, torchvision | s03, s05 | 1 | BSD-3-Clause | Yes | in use |
+| Windows text-to-speech voices (David, Zira) | speech test fixture only | 1 | Windows licence; test data, never published | n/a | in use (tests) |
+| praat-parselmouth 0.4.7 (Praat) | s06 pitch | 1 | GPL-3.0 (PyPI metadata) | Running it: yes. Distributing/selling the app: makes it GPL | in use |
+| whisperx 3.8.6 | s03 | 1 | BSD-2-Clause (PyPI metadata) | Yes | in use |
+| Whisper large-v3-turbo weights (CTranslate2 copy: dropbox-dash/faster-whisper-large-v3-turbo, was mobiuslabsgmbh) | s03 | 1 | MIT (HF card, also openai/whisper-large-v3-turbo) | Yes | in use |
+| wav2vec2 alignment, English: torchaudio WAV2VEC2_ASR_BASE_960H | s03 | 1 | fairseq origin (MIT); HF copy facebook/wav2vec2-base-960h is Apache-2.0 | Yes | in use (other languages: check each checkpoint before use) |
+| faster-whisper 1.2.1 (fallback) | s03 | 1 | MIT (PyPI metadata) | Yes | in use |
+| pyannote.audio 4.2.0 | s05 | 1 | MIT (PyPI metadata) | Yes | in use |
+| pyannote speaker-diarization-community-1 weights (+ segmentation-3.0, MIT) | s05 | 1 | CC-BY-4.0 (HF card; attribution required, gated) | Yes, with credit in video descriptions | in use |
+| librosa 1.0 `pyin` (`audio.pitch_tracker: pyin`) | s06 pitch, option | 1 | ISC (PyPI metadata); signal processing, no trained weights | Yes | in use (option): the tracker to use in a build you sell or distribute, since Parselmouth (Praat) is GPL-3.0 |
+| SwiftF0 0.3 (`swift-f0`, `audio.pitch_tracker: swiftf0`; 14k-parameter ONNX model in the package) | s06 pitch, option | 1 | MIT (code and package, github.com/lars76/swift-f0, checked 2026-12-14). Its training set (lars1234/pitch-benchmark) is CC-BY-NC-SA-4.0 | **Unclear: treat the weights as non-commercial** (non-commercial training data); for a commercial build use `pyin` | in use (option) |
+| mediapipe 1.4.0 + face_landmarker.task (478 pts, 52 blendshapes) + hand_landmarker.task (mediapipe-models bucket) | s07, s10 | 2 | Apache-2.0 (PyPI metadata; model cards) | Yes | in use |
+| opencv-contrib-python 5.1.0.95 (Farneback; pip build has no non-free modules) | s08 | 2 | Apache-2.0 (PyPI metadata) | Yes | in use |
+| scenedetect 0.7.4 (PySceneDetect) | s04 | 2 | BSD-3-Clause (PyPI metadata) | Yes | in use |
+| Test portrait (mediapipe-assets/portrait.jpg, official White House photo) | vision geometry tests only | 2 | Public domain (US government work) | n/a, never published | in use (tests) |
+| VOA interview clip "Chelsea Football Star Antonio Rudiger, Part 2" (Wikimedia Commons) | real-clip testing (fixtures/real, gitignored) | 2 | Public domain (VOA, US government work) | n/a, test input | in use (tests) |
+| anthropic (Python SDK) 2.20 | s12 editorial, provider `anthropic` | 3 | Apache-2.0 (PyPI metadata) | Yes | in use |
+| Claude API (`claude-opus-5-5`, server-side refusal fallback on) | s12 editorial, provider `anthropic` | 3 | Anthropic commercial terms (paid API, no weights downloaded) | Yes, under Anthropic's terms | optional (needs ANTHROPIC_API_KEY) |
+| Qwen3 8B (Ollama `qwen3:8b`, weights in models/ollama) | s12 editorial, provider `ollama` (local testing) | 3 | Apache-2.0 (confirmed with `ollama show qwen3:8b --license`) | Yes | in use (tests) |
+| HDemucs (torchaudio `HDEMUCS_HIGH_MUSDB_PLUS`, weights from download.pytorch.org into models/torch) | s02 isolate (full profile, only when SNR < `ingest.isolate_below_snr_db`) | 7 | torchaudio code BSD-2-Clause; the weights carry no licence statement (torchaudio docs, checked 2026-12-13); trained on MUSDB18-HQ (non-commercial research licence) plus 150 songs produced for Meta | **Unclear: treat as non-commercial** (training data is research-only). Set `ingest.isolate_below_snr_db: 0` to never run it (the VOA clip, 38.6 dB, never does) | in use (full) |
+| Light-ASD model code + `pretrain_AVA_CVPR.model` (github.com/Junhua-Liao/Light-ASD; code vendored in scope/asd_model.py with its MIT notice) | s05_asd (full profile) | 7 | MIT (repo licence, checked 2026-12-13); trained on AVA-ActiveSpeaker (annotations CC BY 4.0, YouTube videos) | Yes (MIT); dataset annotations CC BY 4.0 | in use (full) |
+| python_speech_features 0.6 (MFCC for Light-ASD) | s05_asd | 7 | MIT | Yes | in use (full) |
+| SFace `face_recognition_sface_2021dec.onnx` (OpenCV Zoo) via cv2.FaceRecognizerSF; aligned with MediaPipe's eye, nose and mouth-corner points, so no separate detector | s07_identity (full profile identity across cuts) | 7 | Apache-2.0 ("All files in this directory are licensed under Apache 2.0 License", opencv_zoo, checked 2026-12-13) | Yes (model files Apache-2.0; like every face-recognition model it was trained on public face datasets with research terms) | in use (full) |
+| LibreFace / OpenGraphAU | not used | — | not adopted: AU-like intensities are mapped from MediaPipe blendshapes instead (no extra weights) | — | not used |
+| torchvision RAFT-small weights (`Raft_Small_Weights.C_T_V2`) | s08 (head-stabilised flow), only with `motion.stab_flow: raft` | 7 | torchvision code BSD-3-Clause; weights trained on FlyingChairs + FlyingThings3D (research-use datasets) | **Unclear: treat as non-commercial.** The default `stab_flow: farneback` (and `dis`) use OpenCV, no weights | optional (full) |
+| rtmlib / RTMPose-WholeBody | not used | — | rtmlib Apache-2.0, but its WholeBody weights are trained on COCO-WholeBody, which rtmlib itself flags for commercial use | — | not used (MediaPipe Pose instead) |
+| MediaPipe Pose Landmarker `pose_landmarker_full.task` (BlazePose GHUM 3D) | s10 full: shoulder shrug velocity, hand energy | 7 | Apache-2.0 (model card, checked 2026-12-13) | Yes | in use (full) |
+| RIFE v4.6 via rife-ncnn-vulkan 20221029 (github.com/nihui/rife-ncnn-vulkan, Windows build; only the exe, vcomp140.dll and the `rife-v4.6` model are extracted to models/bin/rife) | s14b slow-motion lead-in frames (full profile, `slowmo.enabled`), display only | 8 | rife-ncnn-vulkan: MIT (LICENSE in the zip). The RIFE v4.6 weights come from Practical-RIFE (code MIT); the repo states no separate licence for the weights, trained on Vimeo90K (research dataset) | **Unclear: treat as non-commercial** (weights' licence unstated). `slowmo.enabled: false` turns it off; the player then plays the real frames slowly, as in the fast profile | in use (full) |
+| Real-ESRGAN `realesrgan-x4plus` via realesrgan-ncnn-vulkan 20220424 (github.com/xinntao/Real-ESRGAN release v0.2.5.0, Windows build; only the exe, vcomp140.dll and the x4plus model are extracted to models/bin/esrgan) | s14b detail layer around each close-up's crop (×4, downsampled to `slowmo.detail_scale`), display only | 8 | Real-ESRGAN: BSD-3-Clause; ncnn-vulkan build: MIT. Weights trained on DIV2K, Flickr2K and OST (DIV2K is for academic research only) | **Unclear: treat as non-commercial** (training data research-only). `slowmo.detail_scale: 1` skips it | in use (full) |
+| Learned moment picker (scope/picker: dilated TCN, ~1.8 M parameters, trained here by `scope train`, weights in models/picker) | s11 ranking only, with `candidates.detector: learned` and only once it beats the rules on held-out clips | 9 | Our own code; trained only on your review-mode annotations of clips you analysed, no outside dataset or pretrained weights | Yes, if you have the rights to the clips you train on | scaffold (needs 30+ reviewed clips) |
+| onnx 1.23 (export) and onnxruntime 1.32 (CPU inference) | `scope train` export, s11 inference | 9 | Apache-2.0 (onnx), MIT (onnxruntime) | Yes | in use (learned picker) |
+| Remotion 4.0.549 (remotion, @remotion/bundler, @remotion/renderer) | export | 6 | Remotion License: free for individuals and companies of up to 3 people, unlimited commercial use; larger companies need a paid company licence (remotion.dev/docs/license/pricing, checked 2026-12-13) | Yes within that limit | verified |
+| openSMILE | not used | — | research/education only without paid licence | No | excluded |
+| InsightFace pretrained models | not used | — | non-commercial research only | No | excluded |
