@@ -1,5 +1,5 @@
 // Web host: loads a clip bundle (out/<clip-id>/, ?clip=<id>), owns the output clock and the controls, and renders
-// the pure player. In LIVE and SLOWING the <video> element is the clock (audio stays in sync); see
+// the pure player. In LIVE and SLOWING the <video> element is the clock (audio stays in sync, Revision 16); see
 // app/clock.ts for the other edit-list modes. `t` here is always output time.
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { step } from "./app/clock";
@@ -239,7 +239,10 @@ export function App(): ReactNode {
           <button key={c.index} style={btn} onClick={() => seek(closeUpStart(segs, c.index))}>
             {`Close-up ${c.index}`}</button>
         ))}
-        <button style={btn} onClick={() => seek(segs[segs.length - 1]?.out0 ?? 0)}>Final</button>
+        <button style={btn} onClick={() => seek(segs.find((s) => s.mode === "FINAL")?.out0 ?? 0)}>Final</button>
+        {segs.some((s) => s.mode === "ABOUT") ? (
+          <button style={btn} onClick={() => seek(segs.find((s) => s.mode === "ABOUT")?.out0 ?? 0)}>About</button>
+        ) : null}
         {(Object.keys(overlays) as (keyof Overlays)[]).map((k) => (
           <label key={k} style={{ marginLeft: 8 }}>
             <input type="checkbox" checked={overlays[k]} onChange={() => setOverlays({ ...overlays, [k]: !overlays[k] })} />
