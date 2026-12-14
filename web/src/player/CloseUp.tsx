@@ -5,9 +5,9 @@ import type { ReactNode } from "react";
 import type { Tracks } from "../lib/tracks";
 import type { Analysis, CloseUp } from "../types/analysis";
 import { COPY } from "./copy";
-import { fmtTime, sample } from "./derive";
+import { citedStats, fmtTime, sample } from "./derive";
 import { easeInOut, type EditState, slowFrameAt } from "./editlist";
-import { Header, type Rect, STAGE, StateBadge, TimelineStrip } from "./Live";
+import { Header, type Rect, rateLabel, STAGE, StateBadge, TimelineStrip } from "./Live";
 import type { Box, MediaSlots } from "./media";
 import { L, T, monoLabel } from "./theme";
 
@@ -241,16 +241,31 @@ export function MiniChart({ a, tracks, c, t, width, height }: { a: Analysis; tra
 
 const CARD: Rect = { x: L.colX, y: L.header + L.pad, w: L.colW, h: L.H - L.timeline - 2 * L.pad - L.header };
 
+/** "±0.8°" or "95% range 4.5–5.9 SD" for a close-up's headline number (transparency.showUncertainty). */
+export function metricSureness(a: Analysis, ids: string[]): string | null {
+  const tr = a.transparency;
+  if (!tr?.showUncertainty) return null;
+  const e = citedStats(a, ids);
+  const s = e?.stats;
+  if (!e || !s) return null;
+  if (s.rangeLo !== undefined && s.rangeHi !== undefined) return COPY.range(s.rangeLo, s.rangeHi, " SD", tr.ci);
+  if (s.plusMinus === undefined) return null;
+  if (e.cueKind === "pitch_peak") return COPY.plusMinus(Math.max(1, Math.round(s.plusMinus)), 0, " Hz");
+  if (e.cueKind === "head_tilt") return COPY.plusMinus(s.plusMinus, 1, "°");
+  return null;
+}
+
 export function CloseUpCard({ a, tracks, st, box = CARD, chartH = 150 }: { a: Analysis; tracks: Tracks;
   st: EditState; box?: Rect; chartH?: number }): ReactNode {
   const c = st.closeUp!;
   const remaining = st.mode === "FREEZE" ? Math.max(0, c.holdS - st.u) : st.mode === "RESUME" ? 0 : c.holdS;
+  const sure = metricSureness(a, c.evidenceIds);
   return (
     <div style={{ position: "absolute", left: box.x, top: box.y, width: box.w, height: box.h, background: T.panel,
       border: `1px solid ${T.panelEdge}`, borderRadius: 10, boxSizing: "border-box", padding: 26 }}>
       <div style={{ display: "flex", justifyContent: "space-between" }}>
         <span style={monoLabel}>{COPY.observation}</span>
-        <span style={{ ...monoLabel, color: T.textMuted }}>{fmtTime(c.freezeS)}</span>
+        <span style={{ ...monoLabel, color: T.textMuted }}>{rateLabel(a, c.evidenceIds)}{fmtTime(c.freezeS)}</span>
       </div>
       <div data-k="closeup-title" style={{ fontSize: 34, fontWeight: 700, marginTop: 14, color: T.text }}>{c.title}</div>
       <div style={{ fontSize: 22, marginTop: 10, color: T.text, fontStyle: "italic" }}>{`“${c.quote}”`}</div>
@@ -261,6 +276,7 @@ export function CloseUpCard({ a, tracks, st, box = CARD, chartH = 150 }: { a: An
       </div>
       <div style={{ display: "flex", alignItems: "baseline", gap: 16, marginTop: 18 }}>
         <span data-k="metric" style={{ fontSize: 54, fontWeight: 700, color: T.accent }}>{c.metric.value}</span>
+        {sure && <span data-k="metric-unc" style={{ fontSize: 20, color: T.text, whiteSpace: "nowrap" }}>{sure}</span>}
         <span style={{ fontSize: 18, color: T.textMuted }}>{c.metric.label}</span>
       </div>
       <div style={{ marginTop: 14 }}>

@@ -17,9 +17,11 @@ import shutil
 
 import numpy as np
 
+from scope import quality as q
 from scope.channels import channels_for
 from scope.job import Job, Stage
 from scope.schema import Analysis
+from scope.stages.s11_candidates import KINDS
 from scope.tracks import Tracks
 
 
@@ -52,7 +54,7 @@ def build_tracks(job: Job, nf: int) -> Tracks:
     names = channels_for(job.cfg.profile)
     tr = Tracks.empty(names, nf)
     sources = {**job.read_npz("face_channels.npz"), **job.read_npz("motion.npz"), **job.read_npz("body.npz"),
-               **job.read_npz("audio_display.npz")}
+               **job.read_npz("audio_display.npz"), **job.read_npz("quality.npz")}
     if job.cfg.profile == "full":
         sources.update(job.read_npz("glasses.npz"))
     missing = [n for n in names if n not in sources]
@@ -64,12 +66,69 @@ def build_tracks(job: Job, nf: int) -> Tracks:
     # The player hides the face overlay and readouts where a display channel is NaN, so the confidence cut-off
     # (face.min_landmark_conf) is applied here, in config, not in the player.
     low = ~(np.nan_to_num(tr["landmark_conf"], nan=0.0) >= job.cfg.face.min_landmark_conf)
-    for n in ("disp_tilt_deg", "disp_mouth_px_fr"):
+    for n in ("disp_tilt_deg", "disp_mouth_px_fr", "disp_tilt_unc_deg", "disp_mouth_unc_px_fr"):
         if n in names:
             col = tr[n].copy()
             col[low] = np.nan
             tr[n] = col
     return tr
+
+
+def _at(col: np.ndarray, t: float, fps: float, fallback: float | None) -> float | None:
+    k = min(max(int(round(t * fps)), 0), col.size - 1)
+    v = float(col[k])
+    return round(v, 2) if math.isfinite(v) else fallback
+
+
+def with_stats(job: Job, evidence: list[dict], found: dict[str, int], minutes: float, fps: float) -> list[dict]:
+    """Per evidence item: how many moments of its kind the clip has (base rate) and how sure its headline
+    number is: +- for pitch (tracker disagreement) and lens tilt (local scatter), a bootstrap interval for the
+    brow-raise score (which stretch of the interview the guest's own baseline came from)."""
+    tc = job.cfg.transparency
+    qual = job.read_json("quality.json")
+    qn = job.read_npz("quality.npz")
+    brow = job.read_npz("face_channels.npz")["brow_raise"].astype(float)
+    block = max(1, int(round(tc.bootstrap_block_s * fps)))
+    out = []
+    for i, e in enumerate(evidence):
+        kind = e["cueKind"]
+        count = max(int(found.get(kind, 0)), 1)
+        st: dict = {"kindCount": count, "kindPerMin": q.per_minute(count, minutes)}
+        if kind == "pitch_peak":
+            st["plusMinus"] = _at(qn["disp_pitch_unc_hz"], e["atS"], fps, qual["pitch"]["medianAbsDiff"])
+        elif kind == "head_tilt":
+            st["plusMinus"] = _at(qn["disp_tilt_unc_deg"], e["atS"], fps, qual["tilt"]["medianUncDeg"])
+        elif kind == "brow_raise":
+            peak = _at(brow, e["atS"], fps, None)
+            rng = None if peak is None else q.zscore_range(brow, peak, block, tc.bootstrap_samples, tc.ci, seed=i)
+            if rng is not None:
+                st["rangeLo"], st["rangeHi"] = round(rng[0], 1), round(rng[1], 1)
+        out.append({**e, "stats": {k: v for k, v in st.items() if v is not None}})
+    return out
+
+
+def transparency(job: Job, cand: dict, minutes: float) -> dict:
+    tc = job.cfg.transparency
+    on = bool(job.transparency)
+    qual = job.read_json("quality.json")
+    p, t, m = qual["pitch"], qual["tilt"], qual["mouth"]
+    ci = p["baselineCi"] or [None, None]
+    kinds = [k for k in KINDS if cand["found"].get(k, 0) or cand["counts"].get(k, 0)]
+    return {
+        "showUncertainty": tc.show_uncertainty or on,
+        "showBaseRates": tc.show_base_rates or on,
+        "showAboutScreen": tc.show_about_screen or on,
+        "aboutScreenS": tc.about_screen_s,
+        "ci": tc.ci,
+        "guestSpeechMin": round(minutes, 2),
+        "pitch": {"tracker": p["tracker"], "crosscheck": p["crosscheck"], "agreeWithinPct": p["agreeWithinPct"],
+                  "agreePct": p["agreePct"], "jointFrames": p["jointFrames"], "medianAbsDiffHz": p["medianAbsDiff"],
+                  "baselineLoHz": ci[0], "baselineHiHz": ci[1]},
+        "face": {"tiltMedianUncDeg": t["medianUncDeg"], "mouthMedianUncPxFr": m["medianUncPxFr"],
+                 "highYawPct": t["highYawPct"], "highYawDeg": t["highYawDeg"]},
+        "baseRates": [{"cueKind": k, "found": int(cand["found"].get(k, 0)), "shown": int(cand["counts"].get(k, 0)),
+                       "perMin": q.per_minute(int(cand["found"].get(k, 0)), minutes)} for k in kinds],
+    }
 
 
 def build_analysis(job: Job, tracks: Tracks) -> Analysis:
@@ -83,6 +142,9 @@ def build_analysis(job: Job, tracks: Tracks) -> Analysis:
     cu = job.read_json("closeups.json")
     peaks = audio["wordPeakF0Hz"]
     dur = float(ingest["durationS"])
+    cand = job.read_json("candidates.json")
+    minutes = q.guest_minutes(guest["guestTurns"])
+    evidence = with_stats(job, clamp_spans(cand["evidence"], dur), cand["found"], minutes, ingest["fps"])
     data = {
         "source": {"file": "video.mp4", "durationS": ingest["durationS"], "fps": ingest["fps"],
                    "width": ingest["width"], "height": ingest["height"],
@@ -105,12 +167,13 @@ def build_analysis(job: Job, tracks: Tracks) -> Analysis:
                   "f0Hz": [_num(v) for v in audio["f0Hz"]],
                   "levelDbfs": [round(float(v), 1) for v in audio["levelDbfs"]],
                   "syllableRate": [round(float(v), 2) for v in audio["syllableRate"]]},
-        "evidence": clamp_spans(job.read_json("candidates.json")["evidence"], dur),
+        "evidence": evidence,
         "events": cu["events"],
         "closeUps": with_slow_clips(job, cu["closeUps"]),
         "final": cu["final"],
         "timing": {"resumeRampS": job.cfg.closeups.resume_ramp_s, "overlayDrawS": job.cfg.closeups.overlay_draw_s,
                    "crossfadeS": job.cfg.export.crossfade_s, "finalScreenS": job.cfg.export.final_screen_s},
+        "transparency": transparency(job, cand, minutes),
     }
     return Analysis.model_validate(data)
 
@@ -180,8 +243,8 @@ STAGE = Stage(
     outputs=["analysis.json", "tracks.f32"],
     config_keys=["profile", "paths.out", "audio.quiet_dbfs", "audio.quiet_min_s", "face.min_landmark_conf",
                  "closeups.resume_ramp_s", "closeups.overlay_draw_s", "export.crossfade_s", "export.final_screen_s",
-                 "slowmo.enabled"],
+                 "slowmo.enabled", "transparency"],
     depends=["s01_ingest", "s03_transcript", "s07_guest", "s08_motion", "s09_creases", "s10_body", "s06_audio",
-             "s11_candidates", "s14_closeups", "s14b_slowmo"],
-    job_keys=["question", "pronoun", "credit"],
+             "s06b_quality", "s11_candidates", "s14_closeups", "s14b_slowmo"],
+    job_keys=["question", "pronoun", "credit", "transparency"],
 )

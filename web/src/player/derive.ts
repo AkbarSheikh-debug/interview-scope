@@ -2,7 +2,7 @@
 // "Needle eases with 120 ms lag" and "numbers tween" are sampling at t − lag and interpolating between frames
 //, never state.
 import type { Tracks } from "../lib/tracks";
-import type { Analysis, EventCard, Word } from "../types/analysis";
+import type { Analysis, EventCard, EvidenceItem, Word } from "../types/analysis";
 import type { ChannelName } from "../types/channels";
 
 export const NEEDLE_LAG_S = 0.12;
@@ -170,6 +170,32 @@ export function faceAt(a: Analysis, tracks: Tracks, t: number): FaceGeom {
     tiltDeg: tilt,
     mouthPxFr: v("disp_mouth_px_fr"),
   };
+}
+
+/** "How sure" values of the live readouts at t (transparency.showUncertainty), null where not measured. */
+export interface Uncertainty {
+  pitchHz: number | null;
+  tiltDeg: number | null;
+  mouthPxFr: number | null;
+}
+
+export function uncertaintyAt(a: Analysis, tracks: Tracks, t: number): Uncertainty | null {
+  if (!a.transparency?.showUncertainty) return null;
+  const fps = a.source.fps;
+  const v = (n: ChannelName): number | null => {
+    const x = sample(tracks, n, t, fps);
+    return Number.isNaN(x) ? null : x;
+  };
+  return { pitchHz: v("disp_pitch_unc_hz"), tiltDeg: v("disp_tilt_unc_deg"), mouthPxFr: v("disp_mouth_unc_px_fr") };
+}
+
+/** The evidence item whose stats speak for a card or close-up: the first cited item that has stats. */
+export function citedStats(a: Analysis, ids: string[]): EvidenceItem | null {
+  for (const id of ids) {
+    const e = a.evidence.find((x) => x.id === id);
+    if (e?.stats) return e;
+  }
+  return null;
 }
 
 /** Downsampled level envelope for the timeline waveform: one value (0..1) per bar. */

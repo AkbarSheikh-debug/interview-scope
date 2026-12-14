@@ -18,7 +18,7 @@ const ch = (name, f) => data[a.tracksMeta.channelNames.indexOf(name) * nf + f];
 const dur = a.source.durationS;
 const times = process.argv.slice(3).map(Number);
 // live times only (close-up screens are covered by scripts/closeup-check.mjs): just before each close-up starts
-if (!times.length) times.push(dur * 0.7, dur * 0.1, dur * 0.45, ...a.closeUps.map((c) => c.atS - 0.6), dur * 0.95);
+if (!times.length) times.push(dur * 0.7, dur * 0.1, dur * 0.45, ...a.closeUps.map((c) => Math.max(0, c.atS - 0.6)), dur * 0.95);
 
 const fmtTime = (t) => {
   const m = Math.floor(t / 60);
@@ -55,10 +55,13 @@ for (const t0 of times) {
   });
   const ev = [...a.events].filter((e) => e.atS <= t + 1e-6).pop();
   const tilt = ch("disp_tilt_deg", f);
+  // with transparency.showUncertainty the tile adds the local scatter, "±0.4"
+  const unc = a.transparency?.showUncertainty && a.tracksMeta.channelNames.includes("disp_tilt_unc_deg")
+    ? ch("disp_tilt_unc_deg", f) : Number.NaN;
   const want = {
     time: `${fmtTime(t)} / ${fmtTime(dur)}`,
     event: ev ? ev.title : null,
-    tilt: Number.isNaN(tilt) ? "–" : `${signed(tilt)}°`,
+    tilt: Number.isNaN(tilt) ? "–" : `${signed(tilt)}°${Number.isNaN(unc) ? "" : ` ±${unc.toFixed(1)}`}`,
   };
   const errs = [];
   if (got.time?.replace(/\s+/g, " ").trim() !== want.time) errs.push(`time ${got.time} != ${want.time}`);

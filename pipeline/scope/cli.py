@@ -52,6 +52,9 @@ def analyze(
     guest: str = typer.Option(None, help="Force the guest speaker id, e.g. SPEAKER_01."),
     credit: str = typer.Option(None, help='On-screen source credit, e.g. "Video: VOA (public domain)"; '
                                'kept for the clip, "" removes it.'),
+    transparency: bool = typer.Option(None, "--transparency/--no-transparency",
+                                      help="Show how sure each number is: +- on readouts, base rates, and an "
+                                      "'About these numbers' screen (kept for the clip; off = the reel)."),
     only: list[str] = typer.Option(None, help="Stages to run: --only s06 --only s11, or --only s06,s11."),
     force: list[str] = typer.Option(None, help="Stages to rerun even if cached (repeat or comma-separate); 'all'."),
     debug: bool = typer.Option(True, help="Write debug plots to debug/<clip-id>/."),
@@ -69,8 +72,8 @@ def analyze(
     if editorial:
         cfg = cfg.model_copy(update={"editorial": cfg.editorial.model_copy(update={"provider": editorial})})
         cfg = type(cfg).model_validate(cfg.model_dump())
-    job = Job(clip=clip, cfg=cfg, question=question, pronoun=pronoun, guest=guest, credit=credit, debug=debug,
-              log=typer.echo)
+    job = Job(clip=clip, cfg=cfg, question=question, pronoun=pronoun, guest=guest, credit=credit,
+              transparency=transparency, debug=debug, log=typer.echo)
     typer.echo(f"clip {clip.name} -> cache/{job.clip_id} (profile {cfg.profile})")
     only_names = [x for o in (only or []) for x in o.split(",") if x]
     force_names = [x for o in (force or []) for x in o.split(",") if x]
@@ -128,6 +131,31 @@ def train(
                f"{rep['params']:,} parameters, {ev['pairs']} held-out pairs, learned {ev['learnedPairAccuracy']} vs "
                f"rules {ev['heuristicPairAccuracy']}: {'used by s11' if rep['beatsHeuristic'] else 'not used'} "
                f"-> {rep['dir']}")
+
+
+@app.command()
+def validate(
+    only: list[str] = typer.Option(None, help="Sections: pitch_synthetic, pitch_agreement, tilt_rotation, "
+                                   "robustness, aflw2000, disfa (repeat or comma-separate; default all)."),
+    clip: list[str] = typer.Option(None, help="Clip ids in cache/ for the real-clip tests (default: every analysed "
+                                   "clip)."),
+    download_datasets: bool = typer.Option(False, "--download-datasets", help="Fetch AFLW2000-3D (non-commercial "
+                                           "research use only) into validation.datasets.dir."),
+) -> None:
+    """Check how accurate the measurements are: known pitch, known rotations, picture quality, annotated datasets.
+    Writes debug/validation/report.json + report.html and docs/VALIDATION.md."""
+    from scope.config import load_config
+    from scope.validate import SECTIONS, run_validation
+
+    names = [x for o in (only or []) for x in o.split(",") if x]
+    bad = [n for n in names if n not in SECTIONS]
+    if bad:
+        raise typer.BadParameter(f"unknown sections {bad}; known: {', '.join(SECTIONS)}")
+    ids = [x for o in (clip or []) for x in o.split(",") if x]
+    rep = run_validation(load_config(), names or None, ids or None, download_datasets, log=typer.echo)
+    for name, s in rep["sections"].items():
+        typer.echo(f"  {name}: {s['status']}{'' if s['status'] == 'ok' else ' - ' + s.get('reason', '')}")
+    typer.echo("report: debug/validation/report.html, docs/VALIDATION.md")
 
 
 @app.command()

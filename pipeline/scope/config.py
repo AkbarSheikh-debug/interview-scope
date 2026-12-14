@@ -358,6 +358,57 @@ class ExportCfg(_Cfg):
     sync_tolerance_ms: float = Field(ge=0)
 
 
+class TransparencyCfg(_Cfg):
+    """Extras that show how sure each number is. All screens are off by default (the reel shows none)."""
+    show_uncertainty: bool = False
+    show_base_rates: bool = False
+    show_about_screen: bool = False
+    about_screen_s: float = Field(gt=0)
+    pitch_crosscheck: Literal["auto", "parselmouth", "pyin", "swiftf0"]
+    agree_within_pct: float = Field(gt=0)
+    noise_window_s: float = Field(gt=0)
+    min_samples: int = Field(ge=1)
+    bootstrap_samples: int = Field(ge=50)
+    bootstrap_block_s: float = Field(gt=0)
+    ci: float = Field(gt=0, lt=1)
+    high_yaw_deg: float = Field(gt=0, lt=90)
+
+
+class ValidationPitchCfg(_Cfg):
+    trackers: list[Literal["parselmouth", "pyin", "swiftf0"]]
+    utterance_s: float = Field(gt=0.5)
+    ranges_hz: list[tuple[float, float]]
+    snr_db: list[float]
+    pink_snr_db: float
+    opus_bitrate: str
+    creak: float = Field(ge=0, lt=1)
+    guard_s: float = Field(ge=0)
+    gross_error_pct: float = Field(gt=0)
+
+
+class ValidationFaceCfg(_Cfg):
+    frames: int = Field(ge=1)
+    max_yaw_deg: float = Field(gt=0)
+    rotations_deg: list[float]
+    jpeg_quality: int = Field(ge=1, le=100)
+    downscale: list[float]
+    blur_sigma: float = Field(gt=0)
+
+
+class ValidationDataCfg(_Cfg):
+    dir: Path
+    aflw2000_url: str
+    aflw2000_max_images: int = Field(ge=1)
+    disfa_dir: Path | None = None
+    disfa_frame_step: int = Field(ge=1)
+
+
+class ValidationCfg(_Cfg):
+    pitch: ValidationPitchCfg
+    face: ValidationFaceCfg
+    datasets: ValidationDataCfg
+
+
 class Config(_Cfg):
     profile: Literal["fast", "full"]
     paths: PathsCfg
@@ -381,6 +432,8 @@ class Config(_Cfg):
     editorial: EditorialCfg
     gpu: GpuCfg
     export: ExportCfg
+    transparency: TransparencyCfg
+    validation: ValidationCfg
 
     def resolve(self, p: Path) -> Path:
         """Resolve a config path relative to the repo root."""

@@ -4,11 +4,12 @@
 //   FREEZE   source held on freezeS for holdS            "FREEZE FRAME", overlay draws on, countdown
 //   RESUME   source ramps back to 1× over resumeRampS    cross-fade back to Screen 1
 //   FINAL    held on the last frame                      CUTAWAY cross-fade, then Screen 3
+//   ABOUT    held on the last frame                      "About these numbers" (only with transparency.showAboutScreen)
 // Pure: the web host and Remotion both call it, so they agree frame for frame.
 import type { Analysis, CloseUp } from "../types/analysis";
 import type { Box } from "./media";
 
-export type Mode = "LIVE" | "SLOWING" | "FREEZE" | "RESUME" | "FINAL";
+export type Mode = "LIVE" | "SLOWING" | "FREEZE" | "RESUME" | "FINAL" | "ABOUT";
 
 export interface Segment {
   mode: Mode;
@@ -55,6 +56,7 @@ export function buildEditList(a: Analysis): Segment[] {
   }
   if (dur > src) push("LIVE", dur - src, src, dur, 1, null);
   push("FINAL", a.timing.crossfadeS + a.timing.finalScreenS, dur, dur, 0, null);
+  if (a.transparency?.showAboutScreen) push("ABOUT", a.timing.crossfadeS + a.transparency.aboutScreenS, dur, dur, 0, null);
   return segs;
 }
 

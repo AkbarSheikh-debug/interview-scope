@@ -1,0 +1,5 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`screens with the extras on > draws the about screen with numbers from analysis.transparency, wide and vertical 1`] = `"wide:cb8ab149d04b:8343"`;
+
+exports[`screens with the extras on > draws the about screen with numbers from analysis.transparency, wide and vertical 2`] = `"vertical:8d91632de63c:8120"`;

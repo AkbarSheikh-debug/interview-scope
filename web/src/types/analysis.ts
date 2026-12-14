@@ -16,6 +16,7 @@ export interface Analysis {
   closeUps: CloseUp[];
   final: FinalResult;
   timing: Timing;
+  transparency?: Transparency;
 }
 /**
  * This interface was referenced by `Analysis`'s JSON-Schema
@@ -134,6 +135,21 @@ export interface EvidenceItem {
   metrics: {
     [k: string]: number | string | undefined;
   };
+  stats?: EvidenceStats;
+}
+/**
+ * How common and how sure one moment is (scope.quality, written by s15). Shown only with the transparency
+ * switches; never passed to the editorial model, so generated text never cites it.
+ *
+ * This interface was referenced by `Analysis`'s JSON-Schema
+ * via the `definition` "EvidenceStats".
+ */
+export interface EvidenceStats {
+  kindCount: number;
+  kindPerMin?: number;
+  plusMinus?: number;
+  rangeLo?: number;
+  rangeHi?: number;
 }
 /**
  * This interface was referenced by `Analysis`'s JSON-Schema
@@ -309,4 +325,65 @@ export interface Timing {
   overlayDrawS: number;
   crossfadeS: number;
   finalScreenS: number;
+}
+/**
+ * How sure each number is (config transparency.*, analyze --transparency). The screens are off by default:
+ * with every show_* false the player draws exactly the reel.
+ *
+ * This interface was referenced by `Analysis`'s JSON-Schema
+ * via the `definition` "Transparency".
+ */
+export interface Transparency {
+  showUncertainty: boolean;
+  showBaseRates: boolean;
+  showAboutScreen: boolean;
+  aboutScreenS: number;
+  ci: number;
+  guestSpeechMin: number;
+  pitch: PitchQuality;
+  face: FaceQuality;
+  baseRates: BaseRate[];
+}
+/**
+ * This interface was referenced by `Analysis`'s JSON-Schema
+ * via the `definition` "PitchQuality".
+ */
+export interface PitchQuality {
+  tracker: string;
+  crosscheck: string;
+  agreeWithinPct: number;
+  agreePct?: number;
+  jointFrames: number;
+  medianAbsDiffHz?: number;
+  baselineLoHz?: number;
+  baselineHiHz?: number;
+}
+/**
+ * This interface was referenced by `Analysis`'s JSON-Schema
+ * via the `definition` "FaceQuality".
+ */
+export interface FaceQuality {
+  tiltMedianUncDeg?: number;
+  mouthMedianUncPxFr?: number;
+  highYawPct?: number;
+  highYawDeg: number;
+}
+/**
+ * This interface was referenced by `Analysis`'s JSON-Schema
+ * via the `definition` "BaseRate".
+ */
+export interface BaseRate {
+  cueKind:
+    | "brow_raise"
+    | "head_tilt"
+    | "smile"
+    | "pitch_peak"
+    | "repetition"
+    | "pause"
+    | "hedge"
+    | "open_hands"
+    | "topic_shift";
+  found: number;
+  shown: number;
+  perMin?: number;
 }

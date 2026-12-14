@@ -37,6 +37,7 @@ class Job:
     pronoun: str = "they"
     guest: str | None = None  # --guest speaker override
     credit: str | None = None  # --credit: on-screen source credit ("" clears it); kept in job.json
+    transparency: bool | None = None  # --transparency: all "how sure" extras on screen; kept in job.json
     debug: bool = True
     clip_id: str = ""
     log: Callable[[str], None] = print
@@ -60,7 +61,10 @@ class Job:
                 old["credit"] = self.credit.strip()
             else:
                 old.pop("credit", None)
+        if self.transparency is not None:
+            old["transparency"] = bool(self.transparency)
         meta.write_text(json.dumps(old, indent=2), encoding="utf-8")
+        self.transparency = bool(old.get("transparency", False))
         self.question = old.get("question")
         self.guest = old.get("guest")
         self.credit = old.get("credit")

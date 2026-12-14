@@ -8,6 +8,7 @@ import {
   type Badge,
   type FaceGeom,
   badgeAt,
+  citedStats,
   dialRange,
   eventAt,
   faceAt,
@@ -17,6 +18,7 @@ import {
   lineAt,
   pitchAt,
   type SubtitleLine,
+  uncertaintyAt,
 } from "./derive";
 import type { Box, MediaSlots } from "./media";
 import { type Rect, STAGE } from "./layout";
@@ -220,6 +222,14 @@ export const COL = { cardY: L.header + L.pad, cardH: 230, pitchH: 300, faceH: 0 
 const CARD_BOX: Rect = { x: L.colX, y: COL.cardY, w: L.colW, h: COL.cardH };
 const PITCH_BOX: Rect = { x: L.colX, y: COL.cardY + COL.cardH + L.pad, w: L.colW, h: COL.pitchH };
 
+/** "1 of 25 · 9.8/min · " ahead of a card's time (transparency.showBaseRates), else nothing. */
+export function rateLabel(a: Analysis, ids: string[]): ReactNode {
+  if (!a.transparency?.showBaseRates) return null;
+  const e = citedStats(a, ids);
+  if (!e?.stats) return null;
+  return <span data-k="base-rate" style={{ color: T.track }}>{`${COPY.baseRate(e.stats.kindCount, e.stats.kindPerMin)} · `}</span>;
+}
+
 export function EventCardView({ a, t, box = CARD_BOX }: { a: Analysis; t: number; box?: Rect }): ReactNode {
   const ev = eventAt(a, t);
   return (
@@ -228,7 +238,9 @@ export function EventCardView({ a, t, box = CARD_BOX }: { a: Analysis; t: number
         <>
           <div style={{ display: "flex", justifyContent: "space-between" }}>
             <span style={monoLabel}>{CATEGORY_LABEL[ev.card.category] ?? ev.card.category}</span>
-            <span style={{ ...monoLabel, color: T.textMuted }}>{fmtTime(ev.card.atS)}</span>
+            <span style={{ ...monoLabel, color: T.textMuted }}>
+              {rateLabel(a, ev.card.evidenceIds)}{fmtTime(ev.card.atS)}
+            </span>
           </div>
           <div data-k="event-title" style={{ fontSize: 32, fontWeight: 700, color: T.text, marginTop: 16,
             lineHeight: 1.15 }}>
@@ -249,6 +261,7 @@ function polar(cx: number, cy: number, r: number, frac: number): [number, number
 export function PitchPanel({ a, tracks, t, box = PITCH_BOX }: { a: Analysis; tracks: Tracks; t: number;
   box?: Rect }): ReactNode {
   const p = pitchAt(a, tracks, t);
+  const unc = uncertaintyAt(a, tracks, t);
   const [lo, hi] = dialRange(a.guest.pitchBaselineHz);
   const frac = (hz: number): number => Math.max(0, Math.min(1, (hz - lo) / (hi - lo)));
   const cx = 150;
@@ -290,6 +303,11 @@ export function PitchPanel({ a, tracks, t, box = PITCH_BOX }: { a: Analysis; tra
             <div data-k="pitch-hz" style={{ fontSize: 56, fontWeight: 700, color: T.text,
               fontVariantNumeric: "tabular-nums" }}>
               {p.hz === null ? COPY.unvoiced : `${Math.round(p.hz)} Hz`}
+              {p.hz !== null && unc?.pitchHz != null && (
+                <span data-k="pitch-unc" style={{ fontSize: 24, fontWeight: 400, color: T.textMuted, marginLeft: 10 }}>
+                  {COPY.plusMinus(Math.max(1, Math.round(unc.pitchHz)), 0, "")}
+                </span>
+              )}
             </div>
             <div style={{ fontSize: 20, color: p.pct !== null && p.pct > 0 ? T.accent : T.textMuted, marginTop: 6 }}>
               {p.pct === null || p.hz === null ? "\u00a0"
@@ -325,6 +343,9 @@ export function FacePanel(props: { a: Analysis; tracks: Tracks; t: number; media
   const y = COL.cardY + COL.cardH + L.pad + COL.pitchH + L.pad;
   const h = L.H - L.timeline - L.pad - y;
   const face = faceAt(a, tracks, t);
+  const unc = uncertaintyAt(a, tracks, t);
+  const pm = (v: number | null | undefined, digits: number): string =>
+    v == null ? "" : ` ${COPY.plusMinus(v, digits, "")}`;
   const tileW = Math.floor((L.colW - 44 - 16) / 2);
   const tileH = Math.round(tileW * 0.56);
   const aspect = tileW / tileH;
@@ -352,9 +373,9 @@ export function FacePanel(props: { a: Analysis; tracks: Tracks; t: number; media
   return (
     <div style={panel({ x: L.colX, y, w: L.colW, h })}>
       <div style={monoLabel}>{COPY.facePanel}</div>
-      {tile(eyes, COPY.lensTilt, face.visible ? `${fmtSigned(face.tiltDeg)}°` : "–", 22)}
+      {tile(eyes, COPY.lensTilt, face.visible ? `${fmtSigned(face.tiltDeg)}°${pm(unc?.tiltDeg, 1)}` : "–", 22)}
       {tile(mouth, COPY.mouthMotion, face.visible && !Number.isNaN(face.mouthPxFr)
-        ? `${face.mouthPxFr.toFixed(1)} px/fr` : "–", 22 + tileW + 16)}
+        ? `${face.mouthPxFr.toFixed(1)}${pm(unc?.mouthPxFr, 1)} px/fr` : "–", 22 + tileW + 16)}
     </div>
   );
 }

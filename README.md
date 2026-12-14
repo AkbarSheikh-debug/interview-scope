@@ -29,6 +29,11 @@ says what each cue *might* mean, and never gives a verdict. That rule is built i
   checked for A/V sync.
 - **A review mode** (`?mode=train`) for marking good and bad moments. Those marks can train an optional
   learned moment picker.
+- **Optional transparency extras** (`--transparency`), off by default:
+  - a ± margin on pitch, tilt and mouth readouts, and a 95% range on brow raises;
+  - base rates on each card and close-up (for example "1 of 25 · 9.8/min": one of 25 brow raises in the clip);
+  - an "About these numbers" screen after the final result that lists tracker agreement, the baseline's
+    confidence interval, tilt scatter, how often the head is turned away, and the limits of the analysis.
 
 ## How it works
 
@@ -40,6 +45,7 @@ A Python pipeline runs on the clip. Each stage caches its results in `cache/<cli
 | s03 transcript | WhisperX transcription with word timing |
 | s04/s05 shots and speakers | Detects shot cuts; pyannote diarization finds the guest's turns |
 | s06 audio | Pitch (Praat, pYIN or SwiftF0), level and quiet intervals, measured against the guest's own baseline |
+| s06b quality | Runs a second pitch tracker as a cross-check and measures per-frame uncertainty for pitch, tilt and mouth |
 | s07–s10 face and body | MediaPipe face and hand landmarks, head-stabilised mouth motion, forehead creases, lens tilt |
 | s11 candidates | Ranks candidate moments with rules (or the optional learned picker) |
 | s12/s13 editorial | Writes words for the cards and close-ups, then a code validator checks them against the evidence |
@@ -60,7 +66,8 @@ There are two profiles:
 - **An NVIDIA GPU** is recommended. The lockfile uses CUDA 12.8 PyTorch wheels, which also cover RTX 50-series
   cards. Each GPU stage runs inside a VRAM-capped context and unloads its model when it finishes.
 - **A Hugging Face token** for pyannote speaker diarization. Accept the terms of
-  `pyannote/speaker-diarization-community-1` first.
+  `pyannote/speaker-diarization-community-1` and `pyannote/segmentation-3.0` first. Without them, the pipeline
+  falls back to one speaker and finds the guest by matching face and voice.
 - ffmpeg comes bundled through `imageio-ffmpeg`, so you don't need a system install.
 
 Development was on Windows 11; the commands are the same on Linux and macOS.
@@ -107,13 +114,32 @@ On the first run, the model weights download into `models/` inside the repo, nev
 | Command | Purpose |
 | --- | --- |
 | `uv run scope doctor [--strict]` | Checks the environment and reports which optional parts are ready |
-| `uv run scope analyze CLIP --question "..." [--profile fast\|full] [--guest SPEAKER_XX] [--pronoun he\|she\|they] [--credit "..."]` | Runs the pipeline on a clip |
+| `uv run scope analyze CLIP --question "..." [--profile fast\|full] [--guest SPEAKER_XX] [--pronoun he\|she\|they] [--credit "..."] [--transparency]` | Runs the pipeline on a clip |
 | `uv run scope analyze ... --only s06` / `--force s03\|all` | Runs or re-runs single stages |
 | `uv run scope render [clip-id] [--layout wide\|vertical] [--frames A-B] [--check]` | Exports MP4s (both layouts by default) and checks A/V sync |
 | `uv run scope fixtures [--real]` | Generates the synthetic test clips, or downloads the real ones |
+| `uv run scope validate [--only pitch_synthetic,...] [--clip <clip-id>] [--download-datasets]` | Accuracy report in `docs/VALIDATION.md` |
 | `uv run scope train [--allow-few]` | Trains the learned moment picker from review-mode marks (needs 30+ reviewed clips) |
 | `uv run scope types` | Regenerates the TypeScript types after a schema change |
 | `uv run scope test` | Runs the Python test suite |
+
+## How accurate are the measurements?
+
+`uv run scope validate` tests each measurement against a known answer and writes
+[docs/VALIDATION.md](docs/VALIDATION.md). From the current report:
+
+- **Pitch** on synthetic speech with a known pitch: median error about 0.3–0.6% for every tracker, through
+  noise, Opus compression and phone-band audio. pYIN stops detecting voiced speech at 0 dB white noise.
+- **Two pitch trackers on real interviews** agree within 10% on 95–98% of frames.
+- **Head tilt** against a known rotation: 0.27° average error.
+- **Robustness:** heavy JPEG, downscaling and blur move brow readings by ≤0.13 SD on average and mouth motion
+  by 6–19%.
+
+These tests check whether a number is *accurate*, not what it *means*. No test here shows that any cue tells
+whether someone is lying.
+
+Fast mode follows the guest by colour. On broadcast edits with a presenter in shot, use `--profile full`,
+which tracks the guest by face identity and active speaker.
 
 ## Configuration
 
@@ -141,6 +167,8 @@ The code is under the [MIT License](LICENSE). Some components have their own ter
 - **The full profile** uses models whose licences are non-commercial or unclear: RIFE, Real-ESRGAN, the RAFT
   weights and SwiftF0's training data. Use the **fast** profile for anything commercial.
 - **pyannote community-1** is CC-BY-4.0, so credit it where you publish output.
+- **AFLW2000-3D** (an optional `scope validate` dataset, downloaded only with `--download-datasets`) is
+  non-commercial. DISFA needs a licence request from its authors.
 - **Remotion** has its own licence: it is free for individuals and small teams, and larger companies need a
   company licence.
 

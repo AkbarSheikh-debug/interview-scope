@@ -9,7 +9,8 @@ import { CloseUpScreen, stageView } from "./CloseUp";
 import { levelBars, subtitleLines } from "./derive";
 import { buildEditList, easeInOut, type EditState, slowFrameAt, stateAt } from "./editlist";
 import { FinalScreen } from "./Final";
-import { ALL_OVERLAYS, LiveScreen, type Overlays, SourceCredit, StageVideo } from "./Live";
+import { AboutBody } from "./About";
+import { ALL_OVERLAYS, Header, LiveScreen, type Overlays, SourceCredit, StageVideo, TruthPill } from "./Live";
 import type { MediaSlots } from "./media";
 import { L, T } from "./theme";
 
@@ -28,11 +29,17 @@ export interface Layers {
   live: number;
   closeUp: number;
   final: number;
+  /** "About these numbers" (transparency.showAboutScreen), faded in over the final result. */
+  about: number;
 }
 
 /** Layer opacities for an edit state: Live fades out as a close-up starts slowing, back in on resume; the final
- * screen fades in after the CUTAWAY hold. */
+ * screen fades in after the CUTAWAY hold; the optional about screen fades in over it. */
 export function layersAt(a: Analysis, st: EditState): Layers {
+  return { ...baseLayers(a, st), about: st.mode === "ABOUT" ? easeInOut(st.u / Math.max(1e-6, a.timing.crossfadeS)) : 0 };
+}
+
+function baseLayers(a: Analysis, st: EditState): Omit<Layers, "about"> {
   const cf = Math.max(1e-6, a.timing.crossfadeS);
   switch (st.mode) {
     case "LIVE":
@@ -49,6 +56,8 @@ export function layersAt(a: Analysis, st: EditState): Layers {
     }
     case "FINAL":
       return { live: 1, closeUp: 0, final: easeInOut((st.u - cf) / cf) };
+    case "ABOUT":
+      return { live: 1, closeUp: 0, final: 1 };
   }
 }
 
@@ -90,9 +99,16 @@ export function Player({ analysis: a, tracks, outputTime, media, width = L.W, ov
           </div>
         )}
         <SourceCredit text={a.source.credit} opacity={1 - op.final} />
-        {op.final > 0 && (
+        {op.final > 0 && op.about < 1 && (
           <div data-layer="final" style={layer(op.final)}>
             <FinalScreen a={a} media={media} />
+          </div>
+        )}
+        {op.about > 0 && (
+          <div data-layer="about" style={{ ...layer(op.about), background: T.bg }}>
+            <Header question={a.question} right={<TruthPill />} />
+            <AboutBody a={a} x={L.pad} y={L.header + L.pad} w={L.W - 2 * L.pad} h={L.H - L.header - 2 * L.pad}
+              cols={3} fs={26} />
           </div>
         )}
       </div>

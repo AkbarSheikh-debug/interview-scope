@@ -187,12 +187,14 @@ def detect_repetition(words: list[dict], runs: list[list[int]], n_min: int, n_ma
     return out
 
 
-def detect_pauses(quiet: list[dict], words: list[dict], runs: list[list[int]], min_s: float) -> list[Cand]:
-    """Quiet intervals >= min_s that fall between two words of the same guest turn."""
+def detect_pauses(quiet: list[dict], words: list[dict], runs: list[list[int]], min_s: float,
+                  cuts_s: list[float] | None = None) -> list[Cand]:
+    """Quiet intervals >= min_s that fall between two words of the same guest turn. A silence with a shot cut
+    inside is an edit (a question card, a cutaway), not the speaker pausing, so it is skipped."""
     out = []
     for q in quiet:
         dur = q["endS"] - q["startS"]
-        if dur < min_s:
+        if dur < min_s or any(q["startS"] + 0.05 < c < q["endS"] - 0.05 for c in cuts_s or ()):
             continue
         for run in runs:
             if words[run[0]]["startS"] < q["startS"] and q["endS"] < words[run[-1]]["endS"]:
@@ -343,7 +345,8 @@ def run(job: Job) -> dict:
                               cc.pitch_rise_pct, cc.pitch_min_word_s)
     cands += detect_repetition(words, runs, cc.repeat_ngram_min, cc.repeat_ngram_max, cc.repeat_min_count,
                                cc.repeat_window_s)
-    cands += detect_pauses(audio["quietIntervals"], words, runs, cc.pause_min_s)
+    cuts_s = [float(sh["startS"]) for sh in job.read_json("face.json")["shots"][1:]]
+    cands += detect_pauses(audio["quietIntervals"], words, runs, cc.pause_min_s, cuts_s)
     cands += detect_hedges(words, runs, cc.qualifiers)
     cands += detect_topics(words, runs, cc.topic_window_s, cc.topic_max_overlap, cc.topic_min_words,
                            STOPWORDS | {norm(w) for w in cc.stopwords_extra})
@@ -364,4 +367,5 @@ STAGE = Stage(
     outputs=["candidates.json"],
     config_keys=["candidates", "face.min_landmark_conf", "picker.model_dir", "picker.span_pad_s"],
     depends=["s01_ingest", "s03_transcript", "s07_guest", "s10_body", "s06_audio"],
+    version=2,  # 2: a silence across a shot cut is an edit, not a pause
 )

@@ -54,6 +54,10 @@ CHANNELS: tuple[Channel, ...] = (
     _c("disp_pitch_pct", "%", "display", "Pitch change vs the guest's median"),
     _c("disp_tilt_deg", "deg", "display", "Smoothed lens tilt for the angle tag"),
     _c("disp_mouth_px_fr", "px/frame", "display", "Smoothed mouth motion for the readout"),
+    # how sure each readout is (scope.quality; shown only with transparency.show_uncertainty)
+    _c("disp_pitch_unc_hz", "Hz", "display", "Pitch +-: median disagreement of two independent trackers nearby"),
+    _c("disp_tilt_unc_deg", "deg", "display", "Lens tilt +-: robust frame-to-frame scatter around the shown value"),
+    _c("disp_mouth_unc_px_fr", "px/frame", "display", "Mouth motion +-: robust scatter around the shown value"),
     # --- extended (full profile, appended) ---
     # AU intensities are MediaPipe blendshape proxies, 0..1 (scope.stages.s07_guest.AU_BLENDSHAPES), not a FACS coder
     _c("au1", "0..1", "extended", "Inner brow raiser (blendshape browInnerUp)"),

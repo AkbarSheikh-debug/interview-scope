@@ -208,7 +208,9 @@ def run(job: Job) -> dict:
                                     "framesWithTwoOrMore": with_two, "glassesShare": round(share, 3),
                                     "frames": creases})
     if job.debug and rim_examples:
-        cv2.imwrite(str(job.debug_dir / "s09_glasses.png"), np.hstack(rim_examples))
+        h = min(t.shape[0] for t in rim_examples)  # tiles near the frame edge are cropped shorter
+        tiles = [cv2.resize(t, (max(1, round(t.shape[1] * h / t.shape[0])), h)) for t in rim_examples]
+        cv2.imwrite(str(job.debug_dir / "s09_glasses.png"), np.hstack(tiles))
     del W, H
     return {"framesScanned": len(creases), "framesWithTwoOrMoreCreases": with_two, "glassesShare": round(share, 3),
             "glasses": bool(share >= gc.min_share)}

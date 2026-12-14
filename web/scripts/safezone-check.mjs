@@ -34,6 +34,7 @@ for (const [layout, W, H] of [["wide", 1920, 1080], ["vertical", 1080, 1920]]) {
     if (s.mode === "SLOWING") probes.push([`closeup${s.closeUp}_slowing`, s.out0 + d * 0.6]);
     if (s.mode === "FREEZE") probes.push([`closeup${s.closeUp}_freeze`, s.out0 + Math.min(d - 0.1, 1.5)]);
     if (s.mode === "FINAL") probes.push(["final_cutaway", s.out0 + 0.1], ["final", s.out1 - 0.3]);
+    if (s.mode === "ABOUT") probes.push(["about", s.out1 - 0.3]);
   }
   for (const [name, out] of probes) {
     await page.evaluate((x) => window.__scope.seekOut(x), out);

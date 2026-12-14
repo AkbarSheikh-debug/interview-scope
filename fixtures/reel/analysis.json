@@ -16,7 +16,7 @@
   },
   "tracksMeta": {
     "file": "tracks.f32",
-    "numChannels": 25,
+    "numChannels": 28,
     "numFrames": 1409,
     "channelNames": [
       "face_x",
@@ -43,7 +43,10 @@
       "disp_pitch_hz",
       "disp_pitch_pct",
       "disp_tilt_deg",
-      "disp_mouth_px_fr"
+      "disp_mouth_px_fr",
+      "disp_pitch_unc_hz",
+      "disp_tilt_unc_deg",
+      "disp_mouth_unc_px_fr"
     ]
   },
   "words": [

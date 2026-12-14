@@ -47,6 +47,44 @@
       "title": "Audio",
       "type": "object"
     },
+    "BaseRate": {
+      "additionalProperties": false,
+      "properties": {
+        "cueKind": {
+          "enum": [
+            "brow_raise",
+            "head_tilt",
+            "smile",
+            "pitch_peak",
+            "repetition",
+            "pause",
+            "hedge",
+            "open_hands",
+            "topic_shift"
+          ],
+          "type": "string"
+        },
+        "found": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "shown": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "perMin": {
+          "ge": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "cueKind",
+        "found",
+        "shown"
+      ],
+      "title": "BaseRate",
+      "type": "object"
+    },
     "Chart": {
       "additionalProperties": false,
       "properties": {
@@ -303,6 +341,9 @@
             ]
           },
           "type": "object"
+        },
+        "stats": {
+          "$ref": "#/$defs/EvidenceStats"
         }
       },
       "required": [
@@ -316,6 +357,62 @@
         "metrics"
       ],
       "title": "EvidenceItem",
+      "type": "object"
+    },
+    "EvidenceStats": {
+      "additionalProperties": false,
+      "description": "How common and how sure one moment is (scope.quality, written by s15). Shown only with the transparency\nswitches; never passed to the editorial model, so generated text never cites it.",
+      "properties": {
+        "kindCount": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "kindPerMin": {
+          "ge": 0,
+          "type": "number"
+        },
+        "plusMinus": {
+          "ge": 0,
+          "type": "number"
+        },
+        "rangeLo": {
+          "type": "number"
+        },
+        "rangeHi": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "kindCount"
+      ],
+      "title": "EvidenceStats",
+      "type": "object"
+    },
+    "FaceQuality": {
+      "additionalProperties": false,
+      "properties": {
+        "tiltMedianUncDeg": {
+          "ge": 0,
+          "type": "number"
+        },
+        "mouthMedianUncPxFr": {
+          "ge": 0,
+          "type": "number"
+        },
+        "highYawPct": {
+          "ge": 0,
+          "le": 100,
+          "type": "number"
+        },
+        "highYawDeg": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "highYawDeg"
+      ],
+      "title": "FaceQuality",
       "type": "object"
     },
     "FinalResult": {
@@ -479,6 +576,48 @@
         "labels"
       ],
       "title": "Overlay",
+      "type": "object"
+    },
+    "PitchQuality": {
+      "additionalProperties": false,
+      "properties": {
+        "tracker": {
+          "type": "string"
+        },
+        "crosscheck": {
+          "type": "string"
+        },
+        "agreeWithinPct": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "agreePct": {
+          "ge": 0,
+          "le": 100,
+          "type": "number"
+        },
+        "jointFrames": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "medianAbsDiffHz": {
+          "ge": 0,
+          "type": "number"
+        },
+        "baselineLoHz": {
+          "type": "number"
+        },
+        "baselineHiHz": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "tracker",
+        "crosscheck",
+        "agreeWithinPct",
+        "jointFrames"
+      ],
+      "title": "PitchQuality",
       "type": "object"
     },
     "PullQuote": {
@@ -743,6 +882,59 @@
       "title": "TracksMeta",
       "type": "object"
     },
+    "Transparency": {
+      "additionalProperties": false,
+      "description": "How sure each number is (config transparency.*, analyze --transparency). The screens are off by default:\nwith every show_* false the player draws exactly the reel.",
+      "properties": {
+        "showUncertainty": {
+          "type": "boolean"
+        },
+        "showBaseRates": {
+          "type": "boolean"
+        },
+        "showAboutScreen": {
+          "type": "boolean"
+        },
+        "aboutScreenS": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "ci": {
+          "exclusiveMaximum": 1,
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "guestSpeechMin": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "pitch": {
+          "$ref": "#/$defs/PitchQuality"
+        },
+        "face": {
+          "$ref": "#/$defs/FaceQuality"
+        },
+        "baseRates": {
+          "items": {
+            "$ref": "#/$defs/BaseRate"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "showUncertainty",
+        "showBaseRates",
+        "showAboutScreen",
+        "aboutScreenS",
+        "ci",
+        "guestSpeechMin",
+        "pitch",
+        "face",
+        "baseRates"
+      ],
+      "title": "Transparency",
+      "type": "object"
+    },
     "Turn": {
       "additionalProperties": false,
       "properties": {
@@ -938,6 +1130,9 @@
     },
     "timing": {
       "$ref": "#/$defs/Timing"
+    },
+    "transparency": {
+      "$ref": "#/$defs/Transparency"
     }
   },
   "required": [

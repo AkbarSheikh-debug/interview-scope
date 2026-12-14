@@ -483,6 +483,10 @@ def build_reel_fixture() -> tuple[Analysis, Tracks]:
     _set_peak(f0_frames, tv, 118 / fps, 147.0, 0.05)  # the reel's readout at 00:03.92: 147 Hz, +24%
     tracks["disp_pitch_hz"] = f0_frames
     tracks["disp_pitch_pct"] = (f0_frames / base - 1) * 100
+    # transparency "+-" channels (layout only; the reel shows none of them)
+    tracks["disp_pitch_unc_hz"] = np.where(np.isfinite(f0_frames), 1.5 + np.abs(np.sin(2 * np.pi * tv / 7.0)), np.nan)
+    tracks["disp_tilt_unc_deg"] = np.where(face_vis, 0.3 + 0.2 * np.abs(np.sin(2 * np.pi * tv / 5.0)), np.nan)
+    tracks["disp_mouth_unc_px_fr"] = np.where(face_vis, 0.1 + 0.1 * np.abs(np.sin(2 * np.pi * tv / 3.0)), np.nan)
 
     def at(name: str, t: float) -> float:
         return float(tracks[name][int(round(t * fps))])
@@ -677,6 +681,18 @@ REAL_CLIPS = {
         "url": "https://upload.wikimedia.org/wikipedia/commons/b/bc/"
                "VOA_Interview%2C_Part_2-_Chelsea_Football_Star_Antonio_Rudiger.webm",
         "sha256": "28965772b6af2cb6fa89a7b4bd230811e880b2cecb4ada7ca4b9514ad6b182d4",
+        "licence": "Public domain (Voice of America)",
+    },
+    # validation clips (scope validate): different speakers, voices, studios and editing
+    "nasa_ott_earthday2023.webm": {
+        "url": "https://upload.wikimedia.org/wikipedia/commons/b/b3/NASA_Interview_Opportunity-_Celebrate_our_"
+               "Dynamic_Planet_with_a_NASA_Expert_this_Earth_Day_%28SVS14327_-_Lesley_Ott_2023EarthDay_Interview%29.webm",
+        "sha256": "7c544483a84c92120d5be28c451971308ef7699f2f06e58f528bacaa01fe543b",
+        "licence": "Public domain (NASA Scientific Visualization Studio)",
+    },
+    "voa_gates_moment_of_lift.webm": {
+        "url": "https://upload.wikimedia.org/wikipedia/commons/6/60/The_Moment_of_Lift_with_Melinda_Gates.webm",
+        "sha256": "a88fc59907dec26b2f8823cf98fcc76bca515cb88b8d3b483b67c2f2309ba2da",
         "licence": "Public domain (Voice of America)",
     },
 }

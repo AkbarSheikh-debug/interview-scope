@@ -53,6 +53,7 @@ function configure(a: Analysis, st: EditState, v: VideoLike): void {
       return;
     }
     case "FINAL":
+    case "ABOUT":
       hold(v, Math.max(0, a.source.durationS - 1 / a.source.fps));
   }
 }

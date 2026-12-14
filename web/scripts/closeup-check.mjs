@@ -7,6 +7,7 @@
 //    freeze still's on-screen rectangle and compares it with the landmark polyline in analysis.json: the error is
 //    reported in zoomed design pixels (1920-wide frame) and must stay under 3 px.
 // 3. Checks the CUTAWAY hold and the final result screen.
+// 4. With transparency.showAboutScreen: the "About these numbers" screen and its numbers.
 // Usage: node scripts/closeup-check.mjs <clip-id>   (needs `npm run dev` on :5173). Screenshots: debug/<clip>/closeups/
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -149,7 +150,7 @@ for (const c of a.closeUps) {
 }
 
 // 3. CUTAWAY hold, then the final result
-const fin = segs[segs.length - 1];
+const fin = segs.find((s) => s.mode === "FINAL");
 await page.evaluate((x) => window.__scope.seekOut(x), fin.out0 + 0.1);
 await settle();
 const cut = await page.evaluate(() => document.querySelector('[data-layer="live"] [data-k="badge"]')?.textContent);
@@ -180,6 +181,26 @@ report(f.verdict === "Inconclusive" && f.stance === a.final.stanceAnswer && f.qu
   && f.tag === tag && f.hasImg && f.lum > 10 && JSON.stringify(f.layers) === '["final"]',
 `final screen ${JSON.stringify(f)}`);
 await page.screenshot({ path: join(shots, "final.png") });
+
+// 4. "About these numbers" (only with transparency.showAboutScreen): six cells, numbers from analysis.transparency
+const about = segs.find((s) => s.mode === "ABOUT");
+if (a.transparency?.showAboutScreen) {
+  report(!!about && about.out1 - about.out0 > a.transparency.aboutScreenS, `about segment ${JSON.stringify(about)}`);
+  await page.evaluate((x) => window.__scope.seekOut(x), about.out1 - 0.3);
+  await settle();
+  const ab = await page.evaluate(() => ({
+    cells: document.querySelectorAll('[data-layer="about"] [data-k^="about-"]').length,
+    text: document.querySelector('[data-layer="about"]')?.textContent ?? "",
+    layers: [...document.querySelectorAll("[data-layer]")].map((e) => e.dataset.layer),
+  }));
+  const tr = a.transparency;
+  const want = [`${tr.pitch.agreePct.toFixed(1)}%`, `${tr.guestSpeechMin.toFixed(1)} minutes`];
+  report(ab.cells === 6 && JSON.stringify(ab.layers) === '["about"]' && want.every((w) => ab.text.includes(w)),
+    `about screen cells ${ab.cells} layers ${JSON.stringify(ab.layers)} missing ${want.filter((w) => !ab.text.includes(w))}`);
+  await page.screenshot({ path: join(shots, "about.png") });
+} else {
+  report(!about, "no about screen without transparency.showAboutScreen");
+}
 
 await browser.close();
 console.log(failures ? `${failures} check(s) failed` : "all close-up and final checks passed",

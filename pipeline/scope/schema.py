@@ -129,6 +129,17 @@ class Audio(_M):
         return self
 
 
+class EvidenceStats(_M):
+    """How common and how sure one moment is (scope.quality, written by s15). Shown only with the transparency
+    switches; never passed to the editorial model, so generated text never cites it."""
+
+    kind_count: int = Field(ge=1)  # moments of this kind the rules found in the whole clip (before selection)
+    kind_per_min: float | SkipJsonSchema[None] = Field(default=None, ge=0)  # per minute of guest speech
+    plus_minus: float | SkipJsonSchema[None] = Field(default=None, ge=0)  # +- of the headline number, its unit
+    range_lo: float | SkipJsonSchema[None] = None  # interval of the headline number (transparency.ci)
+    range_hi: float | SkipJsonSchema[None] = None
+
+
 class EvidenceItem(Span):
     id: str = Field(pattern=r"^ev_\d{2,}$")
     cue_kind: CueKind
@@ -136,6 +147,7 @@ class EvidenceItem(Span):
     at_s: float = Field(ge=0)
     score: float
     metrics: dict[str, float | str]
+    stats: EvidenceStats | SkipJsonSchema[None] = None
 
 
 class EventCard(_M):
@@ -259,6 +271,46 @@ class Timing(_M):
     final_screen_s: float = Field(gt=0)
 
 
+class PitchQuality(_M):
+    tracker: str
+    crosscheck: str  # the second, independent tracker
+    agree_within_pct: float = Field(gt=0)
+    agree_pct: float | SkipJsonSchema[None] = Field(default=None, ge=0, le=100)  # frames within agree_within_pct
+    joint_frames: int = Field(ge=0)  # 10 ms frames both trackers measured
+    median_abs_diff_hz: float | SkipJsonSchema[None] = Field(default=None, ge=0)
+    baseline_lo_hz: float | SkipJsonSchema[None] = None  # interval of the guest's median pitch
+    baseline_hi_hz: float | SkipJsonSchema[None] = None
+
+
+class FaceQuality(_M):
+    tilt_median_unc_deg: float | SkipJsonSchema[None] = Field(default=None, ge=0)
+    mouth_median_unc_px_fr: float | SkipJsonSchema[None] = Field(default=None, ge=0)
+    high_yaw_pct: float | SkipJsonSchema[None] = Field(default=None, ge=0, le=100)  # face frames turned past ...
+    high_yaw_deg: float = Field(gt=0)  # ... this yaw
+
+
+class BaseRate(_M):
+    cue_kind: CueKind
+    found: int = Field(ge=0)  # found by the rules in the whole clip
+    shown: int = Field(ge=0)  # kept as evidence
+    per_min: float | SkipJsonSchema[None] = Field(default=None, ge=0)  # found per minute of guest speech
+
+
+class Transparency(_M):
+    """How sure each number is (config transparency.*, analyze --transparency). The screens are off by default:
+    with every show_* false the player draws exactly the reel."""
+
+    show_uncertainty: bool
+    show_base_rates: bool
+    show_about_screen: bool
+    about_screen_s: float = Field(gt=0)
+    ci: float = Field(gt=0, lt=1)
+    guest_speech_min: float = Field(ge=0)
+    pitch: PitchQuality
+    face: FaceQuality
+    base_rates: list[BaseRate]
+
+
 class Analysis(_M):
     version: Literal[2] = SCHEMA_VERSION
     source: Source
@@ -275,6 +327,7 @@ class Analysis(_M):
     close_ups: list[CloseUp]
     final: FinalResult
     timing: Timing
+    transparency: Transparency | SkipJsonSchema[None] = None
 
     @model_validator(mode="after")
     def _consistency(self) -> Analysis:

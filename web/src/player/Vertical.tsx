@@ -5,6 +5,7 @@
 import { type ReactNode, useMemo } from "react";
 import type { Tracks } from "../lib/tracks";
 import type { Analysis } from "../types/analysis";
+import { AboutBody } from "./About";
 import { CloseUpCard, CloseUpProgress, CloseUpStage, stageView } from "./CloseUp";
 import { COPY } from "./copy";
 import { lineAt, subtitleLines } from "./derive";
@@ -151,9 +152,16 @@ export function VerticalPlayer({ analysis: a, tracks, outputTime, media, overlay
         </div>
       )}
       <SourceCredit text={a.source.credit} stage={V.stage} opacity={1 - op.final} />
-      {op.final > 0 && (
+      {op.final > 0 && op.about < 1 && (
         <div data-layer="final" style={layer(op.final)}>
           <VFinal a={a} media={media} />
+        </div>
+      )}
+      {op.about > 0 && (
+        <div data-layer="about" style={{ ...layer(op.about), background: T.bg }}>
+          <VHeader question={a.question} right={<TruthPill />} />
+          <AboutBody a={a} x={V.safe} y={V.stage.y} w={V.W - 2 * V.safe} h={V.H - V.stage.y - V.safe} cols={1}
+            fs={24} />
         </div>
       )}
     </div>

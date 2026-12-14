@@ -222,7 +222,7 @@ def build_audio(segments: list[dict], total: float, src: np.ndarray, sr: int, cf
             else:
                 m = min(n, int(round(ex.whoosh_s * sr)))
                 out[i0:i0 + m] = whoosh(m, sr, ex.whoosh_dbfs, seed=k)
-        # FREEZE, RESUME and FINAL stay silent
+        # FREEZE, RESUME, FINAL and ABOUT stay silent
     return out
 
 
