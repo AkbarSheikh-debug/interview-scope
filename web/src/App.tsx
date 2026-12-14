@@ -1,5 +1,5 @@
 // Web host: loads a clip bundle (out/<clip-id>/, ?clip=<id>), owns the output clock and the controls, and renders
-// the pure player. In LIVE and SLOWING the <video> element is the clock (audio stays in sync, Revision 16); see
+// the pure player. In LIVE and SLOWING the <video> element is the clock (audio stays in sync); see
 // app/clock.ts for the other edit-list modes. `t` here is always output time.
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { step } from "./app/clock";
