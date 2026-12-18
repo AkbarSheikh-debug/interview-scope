@@ -175,3 +175,5 @@ The code is under the [MIT License](LICENSE). Some components have their own ter
 This is a tool for looking closely at what people say and how they say it, **not a lie detector**. Don't present
 its output as evidence about anyone's honesty. Only analyse footage you have the rights to use, and consider
 the people in it.
+
+Optional hardware comparison: [MemryX face-region QA](docs/MX3-ROI-QA.md).

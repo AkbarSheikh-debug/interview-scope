@@ -87,6 +87,33 @@ def analyze(
         typer.echo(f"debug: {job.debug_dir.relative_to(REPO_ROOT).as_posix()}")
 
 
+@app.command("mx3-qa")
+def mx3_qa(
+    job_cache: Path = typer.Argument(..., exists=True, file_okay=False, help="Scope cache for the working copy."),
+    evidence: Path = typer.Argument(..., exists=True, dir_okay=False, help="External hardware-only ROI report."),
+    output: Path = typer.Option(..., "--output", dir_okay=False, help="New JSON QA report (never overwrites)."),
+    min_iou: float = typer.Option(0.35, help="Minimum overlap for comparison."),
+) -> None:
+    """Compare optional MX3 regions with native dense face geometry; never change analysis."""
+    import json
+
+    from scope.mx3_qa import compare_cache
+
+    try:
+        result = compare_cache(job_cache, evidence, min_iou)
+        with output.open("x", encoding="utf-8") as stream:
+            json.dump(result, stream, indent=2)
+            stream.write("\n")
+    except (OSError, ValueError, KeyError) as exc:
+        typer.echo(f"MX3 ROI QA failed: {exc}", err=True)
+        raise typer.Exit(1) from exc
+    matched = sum(row["status"] == "matched_geometry" for row in result["frames"])
+    typer.echo(f"MX3 ROI QA: {matched}/{len(result['frames'])} requested frames matched native geometry")
+    typer.echo(f"Report: {output}")
+
+
+
+
 @app.command()
 def render(
     clip: str = typer.Argument(None, help="Clip id in out/ (default: the most recently packed bundle)."),
